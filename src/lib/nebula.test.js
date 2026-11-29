@@ -59,6 +59,17 @@ describe('nebulaSample', () => {
     }
     expect(brighter).toBeGreaterThan(30);
   });
+
+  it('takes fewer detail octaves for a cheaper, slightly softer sample', () => {
+    expect(nebulaSample(10, 5, 1, null, 4)).toEqual(nebulaSample(10, 5, 1));
+    let differs = 0;
+    for (let x = 0; x < 40; x++) {
+      const soft = nebulaSample(x, 7, 3, null, 3);
+      expect(soft.hue).toBe(nebulaSample(x, 7, 3).hue);
+      if (soft.density !== nebulaSample(x, 7, 3).density) differs += 1;
+    }
+    expect(differs).toBeGreaterThan(0);
+  });
 });
 
 describe('classifyCell', () => {

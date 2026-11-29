@@ -136,6 +136,45 @@ describe('Experience packet', () => {
     expect(packet.style.transform).toMatch(/translateY\(/);
     expect(nodes[0]).toHaveClass('is-ping');
   });
+
+  it('pings through the CSS class (so reduced motion turns it off), again on every new arrival', () => {
+    mockReducedMotion(false);
+    const io = mockIntersectionObserver();
+    const raf = mockAnimationFrame();
+    vi.stubGlobal('innerHeight', 800);
+    const animate = vi.fn();
+    Element.prototype.animate = animate; // browsers have WAAPI; it must not bypass the CSS
+    try {
+      const { container } = render(<Experience />);
+      const timeline = container.querySelector('.exp-timeline');
+      const node = container.querySelector('.exp-node');
+      let top = 900;
+      timeline.getBoundingClientRect = () => ({ top, height: 600 });
+      node.getBoundingClientRect = () => ({ top: top + 100, height: 10 });
+      const scrollTo = (next, time) => {
+        top = next;
+        act(() => {
+          fireEvent.scroll(window);
+          raf.step(time);
+        });
+      };
+      act(() => {
+        io.trigger(true);
+        raf.step(16);
+      });
+      scrollTo(200, 32);
+      expect(node).toHaveClass('is-ping');
+      expect(animate).not.toHaveBeenCalled();
+
+      const remove = vi.spyOn(node.classList, 'remove');
+      scrollTo(900, 48); // back above the milestone
+      scrollTo(200, 64); // reached again: the ping restarts
+      expect(remove).toHaveBeenCalledWith('is-ping');
+      expect(node).toHaveClass('is-ping');
+    } finally {
+      delete Element.prototype.animate;
+    }
+  });
 });
 
 describe('ScrambleText immediate', () => {

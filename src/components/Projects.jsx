@@ -17,15 +17,18 @@ export function ctaLabel(link) {
   return /^https:\/\/github\.com\//.test(link) ? 'view source' : 'visit site';
 }
 
-/**
- * Projects as a sticky stack: each card pins under the header and the next one
- * slides over it; the covered card recedes (shrinks, dims) in step with the
- * scroll. Under reduced motion the stack stays, without the depth effect.
- */
 function finePointer() {
   return typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 }
 
+/**
+ * Projects as a sticky stack: each card pins under the header and the next one
+ * slides over it; the covered card recedes (shrinks, dims) in step with the
+ * scroll. Under reduced motion the stack stays, without the depth effect.
+ *
+ * One scroll handler reads every card rect once per frame and uses it for both
+ * the card on top and the depth effect; card nodes are cached on mount.
+ */
 export default function Projects() {
   // The hovered card's diagram runs at double speed (fine pointers only).
   const [hovered, setHovered] = useState(null);
@@ -33,17 +36,48 @@ export default function Projects() {
   // part of the screen. It (or the hovered card) gives the page nebula its shape.
   const [onTop, setOnTop] = useState(0);
   const onTopRef = useRef(0);
-  const pickOnTop = useCallback((stack) => {
+  const stackRef = useRef(null);
+  const cardsRef = useRef([]);
+  const reducedMotion = useReducedMotion();
+  const reducedRef = useRef(reducedMotion);
+  reducedRef.current = reducedMotion;
+
+  useEffect(() => {
+    const stack = stackRef.current;
+    if (!stack) return;
+    cardsRef.current = [...stack.querySelectorAll('.project-card')].map((card) => ({
+      card,
+      inner: card.querySelector('.project-inner'),
+      shade: card.querySelector('.project-shade'),
+    }));
+  }, []);
+
+  const onScroll = useCallback(() => {
+    // Cached on mount by the effect above, which runs before useScrollLinked's.
+    const nodes = cardsRef.current;
+
+    // Read every rect first, then write: no layout thrashing.
+    const rects = nodes.map(({ card }) => card.getBoundingClientRect());
     const line = window.innerHeight * 0.45;
     let top = 0;
-    stack.querySelectorAll('.project-card').forEach((card, index) => {
-      if (card.getBoundingClientRect().top <= line) top = index;
-    });
+    for (let i = 0; i < rects.length; i++) {
+      if (rects[i].top <= line) top = i;
+    }
     if (top !== onTopRef.current) {
       onTopRef.current = top;
       setOnTop(top);
     }
+
+    if (reducedRef.current) return;
+    for (let i = 0; i < nodes.length; i++) {
+      const { scale, shade } = stackDepth(stackCover(rects[i], rects[i + 1]));
+      if (nodes[i].inner) nodes[i].inner.style.transform = `scale(${scale})`;
+      if (nodes[i].shade) nodes[i].shade.style.opacity = String(shade);
+    }
   }, []);
+
+  useScrollLinked(stackRef, onScroll);
+
   const hoveredIndex = projects.findIndex((project) => project.title === hovered);
   const focusIndex = hoveredIndex >= 0 ? hoveredIndex : onTop;
   const focusProject = projects[focusIndex];
@@ -52,21 +86,6 @@ export default function Projects() {
     shape: PROJECT_SHAPES[focusIndex % PROJECT_SHAPES.length],
     label: `[ ${slugify(focusProject.title)} ] ${focusProject.shape}`,
   });
-  const stackRef = useRef(null);
-  const reducedMotion = useReducedMotion();
-
-  const update = useCallback((stack) => {
-    const cards = [...stack.querySelectorAll('.project-card')];
-    const rects = cards.map((card) => card.getBoundingClientRect());
-    cards.forEach((card, index) => {
-      const { scale, shade } = stackDepth(stackCover(rects[index], rects[index + 1]));
-      card.querySelector('.project-inner').style.transform = `scale(${scale})`;
-      card.querySelector('.project-shade').style.opacity = String(shade);
-    });
-  }, []);
-
-  useScrollLinked(stackRef, update, { enabled: !reducedMotion });
-  useScrollLinked(stackRef, pickOnTop);
 
   // The media query resolves after the first render: clear any depth already applied.
   useEffect(() => {

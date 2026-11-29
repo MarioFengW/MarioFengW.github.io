@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getFocus, isPaused, registeredSections, setActiveSection, subscribe } from '../lib/nebulaFocus';
 import { blendShapes } from '../lib/stages';
-import { clearingMask, toCells, withClearings } from '../lib/clearings';
+import { createClearingCache, withClearings } from '../lib/clearings';
 import { frameRates } from '../lib/motion-tokens';
 import useReducedMotion from '../hooks/useReducedMotion';
 import AsciiField from './AsciiField';
@@ -34,6 +34,8 @@ export default function PageNebula() {
   const [morphing, setMorphing] = useState(false);
   const morphRef = useRef({ from: null, to: getFocus().shape, start: null });
   const keyRef = useRef(getFocus().key);
+  const clearingsRef = useRef(null);
+  if (!clearingsRef.current) clearingsRef.current = createClearingCache();
 
   useEffect(
     () =>
@@ -41,6 +43,7 @@ export default function PageNebula() {
         const next = getFocus();
         setPausedState(isPaused());
         if (next.key === keyRef.current) return;
+        clearingsRef.current.invalidate(); // the new focus can move or reveal content
         keyRef.current = next.key;
         morphRef.current = { from: morphRef.current.to, to: next.shape, start: null };
         setFocus(next);
@@ -56,6 +59,7 @@ export default function PageNebula() {
   }, [morphing, focus.key]);
 
   // Which section owns the screen: the one under the middle of the viewport.
+  // Scrolling and resizing also move the content, so the clearings are re-read.
   useEffect(() => {
     let rafId = 0;
     const check = () => {
@@ -63,6 +67,7 @@ export default function PageNebula() {
       setActiveSection(sectionAtMiddle(registeredSections(), window.innerHeight / 2));
     };
     const schedule = () => {
+      clearingsRef.current.invalidate();
       if (!rafId) rafId = requestAnimationFrame(check);
     };
     check();
@@ -71,10 +76,14 @@ export default function PageNebula() {
     schedule();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
+    // Content that grows or shrinks without a scroll (fonts, expanding entries).
+    const layout = typeof ResizeObserver === 'function' ? new ResizeObserver(() => clearingsRef.current.invalidate()) : null;
+    layout?.observe(document.body);
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
+      layout?.disconnect();
     };
   }, []);
 
@@ -87,9 +96,7 @@ export default function PageNebula() {
       const k = playing ? Math.min(1, (t - morph.start) / MORPH_S) : 1;
       const shape = blendShapes(morph.from, morph.to, cols, rows, t, k);
       // The gas opens around the content on screen (the field covers the viewport).
-      const rects = [...document.querySelectorAll('[data-clearing]')].map((node) => node.getBoundingClientRect());
-      const cells = toCells(rects, window.innerWidth / cols, window.innerHeight / rows, cols, rows);
-      return withClearings(shape, clearingMask(cells));
+      return withClearings(shape, clearingsRef.current.maskFor(cols, rows, window.innerWidth, window.innerHeight));
     },
     [playing]
   );

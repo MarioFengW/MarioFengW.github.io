@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ATLAS_GLYPHS,
   MATERIAL_GLYPHS,
   PALETTES,
+  SWATCH,
   bayerThreshold,
-  edgeGlyphForGradient,
+  edgeGlyphIndex,
+  getSwatches,
   lanternLight,
   mixRgb,
-  renderGlyphFrame,
+  renderGlyphBuffer,
   shadeCell,
 } from './asciiShader';
 
-const cell = (overrides) => ({
-  x: 4,
-  y: 4,
-  t: 0,
-  sample: { density: 0.5, hue: 0.3, star: 0 },
-  sculptedDensity: 0.5,
-  ...overrides,
-});
+// shadeCell packs (swatch << 8) | glyph; 0 is empty space.
+const unpack = (packed) => ({ char: ATLAS_GLYPHS[packed & 0xff], swatch: packed >> 8 });
+const shade = ({ x = 4, y = 4, t = 0, density = 0.5, hue = 0.3, star = 0, gradX = 0, gradY = 0, lantern = 0 } = {}) =>
+  shadeCell(x, y, t, density, hue, star, gradX, gradY, lantern);
 
 describe('asciiShader primitives', () => {
   it('mixRgb clamps and interpolates endpoints accurately', () => {
@@ -38,14 +37,14 @@ describe('asciiShader primitives', () => {
     }
   });
 
-  it('edgeGlyphForGradient maps vertical, horizontal, and diagonal gradients to contour strokes', () => {
-    expect(edgeGlyphForGradient(1, 0)).toBe('|');
-    expect(edgeGlyphForGradient(0, 1)).toBe('-');
-    expect(['/', '\\']).toContain(edgeGlyphForGradient(1, 1));
-    expect(['/', '\\']).toContain(edgeGlyphForGradient(1, -1));
+  it('edgeGlyphIndex maps vertical, horizontal, and diagonal gradients to contour strokes', () => {
+    expect(ATLAS_GLYPHS[edgeGlyphIndex(1, 0)]).toBe('|');
+    expect(ATLAS_GLYPHS[edgeGlyphIndex(0, 1)]).toBe('-');
+    expect(['/', '\\']).toContain(ATLAS_GLYPHS[edgeGlyphIndex(1, 1)]);
+    expect(['/', '\\']).toContain(ATLAS_GLYPHS[edgeGlyphIndex(1, -1)]);
   });
 
-  it('lanternLight peaks at pointer and decays radially', () => {
+  it('lanternLight peaks at pointer, decays radially and is cut off far away', () => {
     expect(lanternLight(10, 10, null)).toBe(0);
     const center = lanternLight(10, 10, { x: 10, y: 10 });
     const near = lanternLight(14, 10, { x: 10, y: 10 });
@@ -53,84 +52,126 @@ describe('asciiShader primitives', () => {
     expect(center).toBeCloseTo(1, 5);
     expect(near).toBeGreaterThan(far);
     expect(near).toBeLessThan(center);
+    expect(far).toBe(0);
+  });
+});
+
+describe('atlas alphabet and swatches', () => {
+  it('holds every material glyph and contour stroke, with index 0 left empty', () => {
+    expect(ATLAS_GLYPHS[0]).toBe(' ');
+    const all = [...Object.values(MATERIAL_GLYPHS).flat(), '-', '/', '|', '\\'];
+    for (const ch of all) expect(ATLAS_GLYPHS.indexOf(ch)).toBeGreaterThan(0);
+  });
+
+  it('has one swatch per SWATCH entry in both themes, with distinct light colours', () => {
+    const dark = getSwatches(PALETTES.dark);
+    const light = getSwatches(PALETTES.light);
+    expect(dark).toHaveLength(Object.keys(SWATCH).length);
+    expect(light).toHaveLength(dark.length);
+    expect(Math.max(...Object.values(SWATCH))).toBe(dark.length - 1);
+    expect(light[SWATCH.BODY_ACCENT].fg).not.toEqual(dark[SWATCH.BODY_ACCENT].fg);
+    expect(light[SWATCH.STAR].bg).toBeNull();
   });
 });
 
 describe('shadeCell', () => {
-  it('returns null for empty space below threshold', () => {
-    expect(shadeCell(cell({ sample: { density: 0.01, hue: 0.5, star: 0 }, sculptedDensity: 0.01 }))).toBeNull();
+  it('returns 0 for empty space below threshold', () => {
+    expect(shade({ density: 0.01 })).toBe(0);
   });
 
-  it('draws stars and directional contours', () => {
-    const star = shadeCell(cell({ sample: { density: 0, hue: 0.5, star: 0.9 }, sculptedDensity: 0 }));
-    expect(star.material).toBe('star');
-    expect(MATERIAL_GLYPHS.star).toContain(star.char);
-    expect(star.bg).toBeNull();
+  it('draws stars, dim or bright', () => {
+    const bright = unpack(shade({ density: 0, star: 0.9 }));
+    expect(MATERIAL_GLYPHS.star).toContain(bright.char);
+    expect(bright.swatch).toBe(SWATCH.STAR);
+    expect(unpack(shade({ density: 0, star: 0.2 })).swatch).toBe(SWATCH.STAR_DIM);
+  });
 
-    const edge = shadeCell(cell({ x: 5, y: 5, t: 1, sculptedDensity: 0.6, gradX: 0.8, gradY: 0 }));
-    expect(edge.material).toBe('edge');
-    expect(edge.char).toBe('|');
+  it('draws directional contours on sharp shape edges, warm under the lantern', () => {
+    const edge = unpack(shade({ density: 0.6, gradX: 0.8 }));
+    expect(edge).toEqual({ char: '|', swatch: SWATCH.EDGE });
+    expect(unpack(shade({ density: 0.6, gradX: 0.8, lantern: 0.5 })).swatch).toBe(SWATCH.EDGE_WARM);
   });
 
   it('picks the glyph pool by material density: mist, body, dense, and ember under the lantern', () => {
-    const mist = shadeCell(cell({ sculptedDensity: 0.2 }));
-    expect(mist.material).toBe('mist');
+    const mist = unpack(shade({ density: 0.2 }));
     expect(MATERIAL_GLYPHS.mist).toContain(mist.char);
+    expect([SWATCH.DUST, SWATCH.MIST]).toContain(mist.swatch);
 
-    const body = shadeCell(cell({ sculptedDensity: 0.6, sample: { density: 0.6, hue: 0.8, star: 0 } }));
-    expect(body.material).toBe('body');
+    const body = unpack(shade({ density: 0.6, hue: 0.8 }));
     expect([...MATERIAL_GLYPHS.body, '/', '\\']).toContain(body.char);
+    expect([SWATCH.BODY_ROSE_DIM, SWATCH.BODY_ROSE]).toContain(body.swatch);
+    expect([SWATCH.BODY_MOSS, SWATCH.BODY_ACCENT]).toContain(unpack(shade({ density: 0.6, hue: 0.2 })).swatch);
 
-    const dense = shadeCell(cell({ sculptedDensity: 1.2 }));
-    expect(dense.material).toBe('dense');
+    const dense = unpack(shade({ density: 1.2 }));
     expect(MATERIAL_GLYPHS.dense).toContain(dense.char);
+    expect(dense.swatch).toBe(SWATCH.CORE);
 
-    const ember = shadeCell(cell({ sculptedDensity: 1.2, lantern: 0.9 }));
-    expect(ember.material).toBe('dense');
+    const ember = unpack(shade({ density: 1.2, lantern: 0.9 }));
     expect(MATERIAL_GLYPHS.ember).toContain(ember.char);
   });
 
   it('bends body glyphs with the wind', () => {
     const seen = new Set();
     for (let x = 0; x < 80; x++) {
-      for (let t = 0; t < 6; t += 0.5) {
-        const res = shadeCell(cell({ x, y: 3, t, sculptedDensity: 0.55 }));
-        if (res && res.material === 'body') seen.add(res.char);
-      }
+      for (let t = 0; t < 6; t += 0.5) seen.add(unpack(shade({ x, y: 3, t, density: 0.55 })).char);
     }
     expect(seen.has('/') || seen.has('\\')).toBe(true);
   });
 
-  it('warms foreground RGB and lifts cell surface tint under the pointer lantern', () => {
-    const base = shadeCell(cell({ x: 10, y: 10, sample: { density: 0.5, hue: 0.2, star: 0 }, lantern: 0 }));
-    const lit = shadeCell(cell({ x: 10, y: 10, sample: { density: 0.5, hue: 0.2, star: 0 }, lantern: 0.9 }));
-    expect(lit.fg[0]).toBeGreaterThan(base.fg[0]);
-    expect(lit.bgAlpha).toBeGreaterThan(base.bgAlpha);
-    expect(lit.bgAlpha).toBeLessThanOrEqual(0.24);
-  });
-
-  it('uses the light palette when the theme is light', () => {
-    const dark = shadeCell(cell({ palette: PALETTES.dark }));
-    const light = shadeCell(cell({ palette: PALETTES.light }));
-    expect(light.fg).not.toEqual(dark.fg);
-    expect(light.bgAlpha).toBeLessThan(dark.bgAlpha);
+  it('warms mist and body swatches under the pointer lantern', () => {
+    expect(unpack(shade({ density: 0.2, lantern: 0.5 })).swatch).toBe(SWATCH.WARM_MIST);
+    expect(unpack(shade({ density: 0.5, lantern: 0.3 })).swatch).toBe(SWATCH.WARM_MIST);
+    expect(unpack(shade({ density: 0.5, lantern: 0.6 })).swatch).toBe(SWATCH.WARM_BODY);
   });
 });
 
-describe('renderGlyphFrame', () => {
-  it('handles empty dimensions and stays deterministic', () => {
-    expect(renderGlyphFrame(0, 10, 1)).toEqual([]);
-    expect(renderGlyphFrame(10, 0, 1)).toEqual([]);
-    const a = renderGlyphFrame(40, 16, 2.5, { x: 20, y: 8 });
-    const b = renderGlyphFrame(40, 16, 2.5, { x: 20, y: 8 });
-    expect(a.length).toBeGreaterThan(0);
-    expect(a).toEqual(b);
-    expect(a.every((c) => c.x >= 0 && c.x < 40 && c.y >= 0 && c.y < 16)).toBe(true);
+describe('renderGlyphBuffer', () => {
+  const run = (cols, rows, ...args) => {
+    const g = new Uint8Array(cols * rows);
+    const s = new Uint8Array(cols * rows);
+    const n = renderGlyphBuffer(cols, rows, ...args, g, s);
+    return { n, g, s };
+  };
+  const box = (x, y) => (x > 10 && x < 30 && y > 4 && y < 12 ? 1.25 : 0.04);
+
+  it('handles empty dimensions', () => {
+    expect(renderGlyphBuffer(0, 10, 1, null, null, 0, new Uint8Array(0), new Uint8Array(0))).toBe(0);
   });
 
-  it('produces edge material cells when sculpting a sharp geometric shape', () => {
-    const box = (x, y) => (x > 10 && x < 30 && y > 4 && y < 12 ? 1.25 : 0.04);
-    const cells = renderGlyphFrame(40, 16, 1, null, box, 0, PALETTES.dark);
-    expect(cells.some((c) => c.material === 'edge')).toBe(true);
+  it('writes valid glyph and swatch indices deterministically', () => {
+    const a = run(40, 16, 2.5, { x: 20, y: 8 }, box, 0);
+    const b = run(40, 16, 2.5, { x: 20, y: 8 }, box, 0);
+    expect(a.n).toBeGreaterThan(50);
+    expect(a.n).toBe(b.n);
+    expect(Array.from(a.g)).toEqual(Array.from(b.g));
+    expect(Array.from(a.s)).toEqual(Array.from(b.s));
+    expect(a.g.every((v) => v < ATLAS_GLYPHS.length)).toBe(true);
+    expect(a.s.every((v) => v <= SWATCH.STAR)).toBe(true);
+    expect(a.g.filter((v) => v > 0)).toHaveLength(a.n);
+  });
+
+  it('draws contour edges around a sharp sculpted shape and reuses a shape buffer', () => {
+    const shapeBuf = new Float32Array(40 * 16);
+    const g = new Uint8Array(40 * 16);
+    const s = new Uint8Array(40 * 16);
+    renderGlyphBuffer(40, 16, 1, null, box, 0, g, s, shapeBuf);
+    expect(Array.from(s).some((v, i) => g[i] && v === SWATCH.EDGE)).toBe(true);
+    expect(shapeBuf[5 * 40 + 20]).toBe(1.25);
+  });
+
+  it('leaves clearings empty except for stars', () => {
+    const { g, s } = run(60, 20, 4, null, () => 0, 0);
+    for (let i = 0; i < g.length; i++) {
+      if (g[i]) {
+        expect(MATERIAL_GLYPHS.star).toContain(ATLAS_GLYPHS[g[i]]);
+        expect([SWATCH.STAR_DIM, SWATCH.STAR]).toContain(s[i]);
+      }
+    }
+  });
+
+  it('samples the page-wide gas at the field offset', () => {
+    const a = run(30, 10, 2, null, null, 0);
+    const b = run(30, 10, 2, null, null, 7);
+    expect(Array.from(a.g)).not.toEqual(Array.from(b.g));
   });
 });

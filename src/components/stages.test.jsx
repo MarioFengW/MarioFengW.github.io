@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import Expertise from './Expertise';
 import AsciiFlow from './AsciiFlow';
 import { mockAnimationFrame, mockIntersectionObserver, mockReducedMotion } from '../test/browser';
@@ -35,6 +35,35 @@ describe('Expertise stage', () => {
     setActiveSection(null);
     setActiveSection('expertise');
     expect(getFocus().label).toContain('deploy');
+  });
+
+  it('keeps the travel in step with the layout and paints the progress bar', () => {
+    mockReducedMotion(false);
+    const io = mockIntersectionObserver();
+    const raf = mockAnimationFrame();
+    vi.stubGlobal('innerHeight', 800);
+    const { container } = render(<Expertise />);
+    const pin = container.querySelector('.stage-pin');
+    const track = container.querySelector('.stage-steps');
+    const place = (gap) => [...track.children].forEach((step, i) =>
+      Object.defineProperty(step, 'offsetLeft', { value: 100 + i * gap, configurable: true }));
+    pin.getBoundingClientRect = () => ({ top: -1600, height: 2400 });
+    place(1000);
+    act(() => {
+      io.trigger(true);
+      raf.step(16);
+    });
+    expect(track.style.transform).toBe('translateX(-2000px)');
+    expect(container.querySelector('.stage-progress .nebula-bar-percent').textContent).toContain('100%');
+
+    place(800); // steps narrowed (e.g. a web font loaded) without a resize
+    pin.getBoundingClientRect = () => ({ top: -800, height: 2400 });
+    act(() => {
+      fireEvent.scroll(window);
+      raf.step(32);
+    });
+    expect(track.style.transform).toBe('translateX(-800px)');
+    expect(container.querySelector('.stage-progress .nebula-bar-percent').textContent).toContain('50%');
   });
 
   it('pinProgress maps the pinned scroll to 0..1', async () => {

@@ -61,8 +61,9 @@ const STAR_RATE = 0.993; // ~0.7% of empty cells hold a star
 /**
  * Sample the nebula at a cell. Returns density (0..1+), hue (0..1) and a star
  * brightness (0..1, 0 = no star). `pointer` (in cells) swirls and brightens the gas.
+ * `octaves` sets the detail of the main gas noise (fewer = cheaper and a bit softer).
  */
-export function nebulaSample(x, y, t, pointer = null) {
+export function nebulaSample(x, y, t, pointer = null, octaves = 4) {
   let u = x / CELL + t * 0.018;
   let v = (y * 2) / CELL; // glyphs are ~2x taller than wide
   let glow = 0;
@@ -84,7 +85,7 @@ export function nebulaSample(x, y, t, pointer = null) {
   // Domain warp: noise displaces the lookup of more noise -> wispy filaments.
   const qx = fbm(u + 1.7, v + 9.2 + t * 0.03, 2);
   const qy = fbm(u + 8.3 - t * 0.025, v + 2.8, 2);
-  const raw = fbm(u + 3.2 * qx, v + 3.2 * qy, 4);
+  const raw = fbm(u + 3.2 * qx, v + 3.2 * qy, octaves);
   const density = smoothstep(0.44, 0.8, raw) + glow;
   const hue = fbm(u * 0.45 + 20, v * 0.45 + t * 0.01, 2);
 

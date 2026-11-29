@@ -45,3 +45,35 @@ export function withClearings(shape, mask) {
   if (!mask) return shape;
   return (x, y) => shape(x, y) * mask(x, y);
 }
+
+/**
+ * Clearing mask for a full-viewport field, kept between frames. `[data-clearing]`
+ * boxes are measured lazily on the first frame after invalidate() (call it on
+ * scroll, resize or layout change), and the mask is baked into a grid, so a
+ * normal frame does neither DOM reads nor per-clearing distance math.
+ */
+export function createClearingCache(query = () => document.querySelectorAll('[data-clearing]')) {
+  let rects = null;
+  let baked = null; // { cols, rows, viewW, viewH, mask }
+  return {
+    invalidate() {
+      rects = null;
+      baked = null;
+    },
+    maskFor(cols, rows, viewW, viewH) {
+      if (baked && baked.cols === cols && baked.rows === rows && baked.viewW === viewW && baked.viewH === viewH) {
+        return baked.mask;
+      }
+      if (!rects) rects = [...query()].map((n) => n.getBoundingClientRect());
+      const live = clearingMask(toCells(rects, viewW / cols, viewH / rows, cols, rows));
+      let mask = null;
+      if (live) {
+        const grid = new Float32Array(cols * rows);
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) grid[y * cols + x] = live(x, y);
+        mask = (x, y) => grid[y * cols + x];
+      }
+      baked = { cols, rows, viewW, viewH, mask };
+      return mask;
+    },
+  };
+}
