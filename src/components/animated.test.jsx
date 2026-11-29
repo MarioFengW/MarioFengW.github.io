@@ -85,20 +85,100 @@ describe('AsciiField', () => {
   const rect = { left: 0, top: 0, right: 160, bottom: 60, width: 160, height: 60, x: 0, y: 0 };
   const FRAME = 1000 / 24;
 
+  let contexts;
+
   beforeEach(() => {
     // Box is 160x60; the 20-char probe measures 160px -> 8px per char; line height 15px.
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect);
     const realGetComputedStyle = window.getComputedStyle.bind(window);
     vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
       const style = realGetComputedStyle(el);
-      return { ...style, lineHeight: '15px' };
+      return { ...style, lineHeight: '15px', fontSize: '13px' };
     });
     vi.spyOn(performance, 'now').mockReturnValue(0);
+
+    // Recording 2D context: keeps the glyphs of the last frame (cleared on clearRect).
+    contexts = new Map();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function getContext() {
+      if (!contexts.has(this)) {
+        contexts.set(this, {
+          frame: [],
+          font: '',
+          fillStyle: '',
+          textBaseline: '',
+          setTransform() {},
+          fillRect() {},
+          clearRect() { this.frame = []; },
+          fillText(ch, x, y) { this.frame.push([ch, x, y, this.fillStyle]); },
+        });
+      }
+      return contexts.get(this);
+    });
   });
 
-  // All four nebula layers together; line counts come from the first layer.
-  const text = (container) => [...container.querySelectorAll('pre')].map((p) => p.textContent).join('\u0000');
-  const lines = (container) => container.querySelector('pre').textContent.split('\n');
+  const ctxOf = (container) => contexts.get(container.querySelector('canvas'));
+  // The last drawn frame: every glyph with its position and colour.
+  const text = (container) => ctxOf(container).frame.map((g) => g.join(',')).join('|');
+  // The last frame as text lines, one per row of the canvas (8x15 px cells).
+  const lines = (container, cellW = 8, cellH = 15) => {
+    const canvas = container.querySelector('canvas');
+    // Same rounding as gridSize: a partly covered last row or column still counts.
+    const rows = Math.ceil(canvas.height / cellH);
+    const cols = Math.ceil(canvas.width / cellW);
+    const grid = Array.from({ length: rows }, () => Array(cols).fill(' '));
+    const { frame } = ctxOf(container);
+    expect(frame.length).toBeGreaterThan(0);
+    for (const [ch, x, y] of frame) {
+      const r = y / cellH;
+      const c = x / cellW;
+      expect(Number.isInteger(r) && Number.isInteger(c)).toBe(true);
+      expect(r).toBeLessThan(rows);
+      expect(c).toBeLessThan(cols);
+      grid[r][c] = ch;
+    }
+    return grid.map((row) => row.join(''));
+  };
+
+  it('draws on one canvas over a hidden font probe', () => {
+    const { container } = render(<AsciiField playing={false} />);
+    expect(container.querySelectorAll('canvas')).toHaveLength(1);
+    expect(container.querySelector('pre')).toHaveClass('ascii-field-probe');
+    expect(container.querySelector('pre').textContent).toBe('');
+    expect(ctxOf(container).font).toBe('500 13px monospace');
+  });
+
+  it('scales the glyph font with CSS zoom so glyphs fill their cells', () => {
+    // Page zoom .75: the 160px rect is 213.33 layout px, so cells are 8 x 11.25 px.
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(160 / 0.75);
+    const { container } = render(<AsciiField playing={false} />);
+    expect(ctxOf(container).font).toBe('500 9.75px monospace');
+    expect(lines(container, 8, 11.25)).toHaveLength(6); // ceil(60 / 11.25)
+  });
+
+  it('stays blank without a 2D context and still runs its loop', () => {
+    HTMLCanvasElement.prototype.getContext.mockReturnValue(null);
+    mockIntersectionObserver();
+    const raf = mockAnimationFrame();
+    const { container, unmount } = render(<AsciiField />);
+    expect(() => raf.step(5000)).not.toThrow();
+    expect(container.querySelector('canvas').width).toBe(160);
+    unmount();
+    expect(raf.pending()).toBe(0);
+  });
+
+  it('repaints a paused field in the new palette when the theme changes', async () => {
+    mockAnimationFrame();
+    const { container } = render(<AsciiField playing={false} />);
+    const dark = text(container);
+    try {
+      await act(async () => {
+        document.documentElement.dataset.theme = 'light';
+      });
+      expect(text(container)).not.toBe(dark);
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
+  });
 
   it('fills its box with a decorative ASCII frame and animates', () => {
     mockReducedMotion(false);
