@@ -79,12 +79,16 @@ export function mixRgb(a, b, k) {
   ];
 }
 
-/** Swatch colours for a palette, in SWATCH order: glyph fg/alpha and cell tint bg/alpha. */
+/**
+ * Swatch colours for a palette, in SWATCH order: glyph fg/alpha and cell tint bg/alpha.
+ * Faint gas (dust, mist) has no tint: it covers wide areas, so a tint there would
+ * turn every clearing edge into a hard-edged box. Denser material keeps its tint.
+ */
 export function getSwatches(p = PALETTES.dark) {
   const L = p.light;
   return [
-    { fg: p.dust, a: L ? 0.3 : 0.24, bg: p.dust, ba: L ? 0.015 : 0.028 },
-    { fg: mixRgb(p.dust, p.accent, 0.55), a: L ? 0.42 : 0.36, bg: p.accent, ba: L ? 0.025 : 0.04 },
+    { fg: p.dust, a: L ? 0.3 : 0.24, bg: null, ba: 0 },
+    { fg: mixRgb(p.dust, p.accent, 0.55), a: L ? 0.42 : 0.36, bg: null, ba: 0 },
     { fg: mixRgb(p.accent, p.moss, 0.38), a: L ? 0.56 : 0.52, bg: p.moss, ba: L ? 0.04 : 0.075 },
     { fg: p.accent, a: L ? 0.68 : 0.66, bg: p.accent, ba: L ? 0.05 : 0.085 },
     { fg: mixRgb(p.accent, p.rose, 0.52), a: L ? 0.58 : 0.56, bg: p.rose, ba: L ? 0.045 : 0.08 },
