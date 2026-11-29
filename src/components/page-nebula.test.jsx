@@ -9,6 +9,7 @@ import {
 } from '../lib/nebulaFocus';
 import { blendShapes, flag, heroGas, hub, matching, PROJECT_SHAPES, quietGas, retrieval, weatherGas } from '../lib/stages';
 import { mockAnimationFrame, mockIntersectionObserver, mockReducedMotion } from '../test/browser';
+import { mockCanvasContexts } from '../test/canvas';
 
 afterEach(() => resetFocus());
 
@@ -102,6 +103,54 @@ describe('PageNebula', () => {
     act(() => setActiveSection(sectionAtMiddle(registeredSections(), 400)));
     expect(container.querySelector('.nebula-hud').textContent).toContain('[ second ] two');
     expect(container.querySelector('.page-nebula')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('reads the clearings once, and again only after scroll, focus or layout changes', () => {
+    mockReducedMotion(false);
+    mockIntersectionObserver();
+    const raf = mockAnimationFrame();
+    mockCanvasContexts();
+    let bodyResize;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb) { this.cb = cb; }
+      observe(target) { if (target === document.body) bodyResize = this.cb; }
+      disconnect() {}
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      { left: 0, top: 0, right: 160, bottom: 60, width: 160, height: 60, x: 0, y: 0 }
+    );
+    const realGetComputedStyle = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => ({ ...realGetComputedStyle(el), lineHeight: '15px' }));
+    const query = vi.spyOn(document, 'querySelectorAll');
+    const reads = () => query.mock.calls.filter(([sel]) => sel === '[data-clearing]').length;
+    let time = 0;
+    const frames = (n) => { for (let i = 0; i < n; i++) raf.step((time += 1000)); };
+
+    render(
+      <>
+        <PageNebula />
+        <Section id="first" focus={{ key: 'first', shape: quietGas, label: '' }} />
+        <p data-clearing="">copy</p>
+      </>
+    );
+    frames(2); // start-up: first frame, then the next-frame focus check
+    const startup = reads();
+    expect(startup).toBeGreaterThan(0);
+    expect(startup).toBeLessThanOrEqual(2);
+    frames(5);
+    expect(reads()).toBe(startup); // steady frames read nothing
+
+    window.dispatchEvent(new Event('scroll'));
+    frames(3);
+    expect(reads()).toBe(startup + 1);
+
+    act(() => setActiveSection('first'));
+    frames(2);
+    expect(reads()).toBe(startup + 2);
+
+    bodyResize();
+    frames(2);
+    expect(reads()).toBe(startup + 3);
   });
 
   it('pauses when the hero asks it to', () => {

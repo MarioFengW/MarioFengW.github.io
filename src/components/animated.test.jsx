@@ -5,6 +5,8 @@ import AsciiField from './AsciiField';
 import ScrambleText from './ScrambleText';
 import useReducedMotion from '../hooks/useReducedMotion';
 import { mockAnimationFrame, mockIntersectionObserver, mockReducedMotion } from '../test/browser';
+import { mockCanvasContexts } from '../test/canvas';
+import { ATLAS_GLYPHS } from '../lib/asciiShader';
 
 
 afterEach(() => {
@@ -96,30 +98,17 @@ describe('AsciiField', () => {
       return { ...style, lineHeight: '15px', fontSize: '13px' };
     });
     vi.spyOn(performance, 'now').mockReturnValue(0);
-
-    // Recording 2D context: keeps the glyphs of the last frame (cleared on clearRect).
-    contexts = new Map();
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function getContext() {
-      if (!contexts.has(this)) {
-        contexts.set(this, {
-          frame: [],
-          font: '',
-          fillStyle: '',
-          textBaseline: '',
-          setTransform() {},
-          fillRect() {},
-          clearRect() { this.frame = []; },
-          fillText(ch, x, y) { this.frame.push([ch, x, y, this.fillStyle]); },
-        });
-      }
-      return contexts.get(this);
-    });
+    // No WebGL2 by default: frames go through the Canvas 2D fallback, whose
+    // recorded atlas blits tell which glyph and swatch each cell got.
+    contexts = mockCanvasContexts({ webgl2: false });
   });
 
   const ctxOf = (container) => contexts.get(container.querySelector('canvas'));
-  // The last drawn frame: every glyph with its position and colour.
-  const text = (container) => ctxOf(container).frame.map((g) => g.join(',')).join('|');
-  // The last frame as text lines, one per row of the canvas (8x15 px cells).
+  // The newest sprite atlas: the 2D context that drew glyph text.
+  const atlasOf = () => contexts.all().filter((c) => c.texts.length > 0).at(-1);
+  // The last drawn frame: glyph tile, swatch row and position of every cell.
+  const text = (container) => ctxOf(container).frame.map((b) => b.join(',')).join('|');
+  // The last frame as text lines, one per row of the canvas (8x15 px cells by default).
   const lines = (container, cellW = 8, cellH = 15) => {
     const canvas = container.querySelector('canvas');
     // Same rounding as gridSize: a partly covered last row or column still counts.
@@ -128,13 +117,14 @@ describe('AsciiField', () => {
     const grid = Array.from({ length: rows }, () => Array(cols).fill(' '));
     const { frame } = ctxOf(container);
     expect(frame.length).toBeGreaterThan(0);
-    for (const [ch, x, y] of frame) {
-      const r = y / cellH;
-      const c = x / cellW;
-      expect(Number.isInteger(r) && Number.isInteger(c)).toBe(true);
+    for (const [sx, , sw, , dx, dy] of frame) {
+      const r = Math.round(dy / cellH);
+      const c = Math.round(dx / cellW);
+      expect(Math.round(r * cellH)).toBe(dy); // on the cell lattice
+      expect(Math.round(c * cellW)).toBe(dx);
       expect(r).toBeLessThan(rows);
       expect(c).toBeLessThan(cols);
-      grid[r][c] = ch;
+      grid[r][c] = ATLAS_GLYPHS[sx / sw];
     }
     return grid.map((row) => row.join(''));
   };
@@ -144,18 +134,19 @@ describe('AsciiField', () => {
     expect(container.querySelectorAll('canvas')).toHaveLength(1);
     expect(container.querySelector('pre')).toHaveClass('ascii-field-probe');
     expect(container.querySelector('pre').textContent).toBe('');
-    expect(ctxOf(container).font).toBe('500 13px monospace');
+    expect(atlasOf().font).toBe('500 13px monospace');
+    expect(lines(container).join('').trim()).not.toBe('');
   });
 
   it('scales the glyph font with CSS zoom so glyphs fill their cells', () => {
     // Page zoom .75: the 160px rect is 213.33 layout px, so cells are 8 x 11.25 px.
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(160 / 0.75);
     const { container } = render(<AsciiField playing={false} />);
-    expect(ctxOf(container).font).toBe('500 9.75px monospace');
+    expect(atlasOf().font).toBe('500 9.75px monospace');
     expect(lines(container, 8, 11.25)).toHaveLength(6); // ceil(60 / 11.25)
   });
 
-  it('stays blank without a 2D context and still runs its loop', () => {
+  it('stays blank without any canvas context and still runs its loop', () => {
     HTMLCanvasElement.prototype.getContext.mockReturnValue(null);
     mockIntersectionObserver();
     const raf = mockAnimationFrame();
@@ -166,18 +157,35 @@ describe('AsciiField', () => {
     expect(raf.pending()).toBe(0);
   });
 
-  it('repaints a paused field in the new palette when the theme changes', async () => {
+  it('repaints a paused field from a new light atlas when the theme changes', async () => {
     mockAnimationFrame();
     const { container } = render(<AsciiField playing={false} />);
-    const dark = text(container);
+    const darkAtlas = atlasOf();
+    const clears = ctxOf(container).clears;
     try {
       await act(async () => {
         document.documentElement.dataset.theme = 'light';
       });
-      expect(text(container)).not.toBe(dark);
+      expect(atlasOf()).not.toBe(darkAtlas);
+      expect(atlasOf().texts.map((t) => t[3])).not.toEqual(darkAtlas.texts.map((t) => t[3]));
+      expect(ctxOf(container).clears).toBe(clears + 1); // repainted while paused
     } finally {
       delete document.documentElement.dataset.theme;
     }
+  });
+
+  it('draws each frame in one WebGL2 call when available and frees it on unmount', () => {
+    contexts = mockCanvasContexts({ webgl2: true });
+    mockIntersectionObserver();
+    const raf = mockAnimationFrame();
+    const { container, unmount } = render(<AsciiField />);
+    const gl = ctxOf(container);
+    const draws = () => gl.calls.filter((c) => c[0] === 'drawArrays').length;
+    expect(draws()).toBe(1);
+    raf.step(5000);
+    expect(draws()).toBe(2);
+    unmount();
+    expect(gl.calls.some((c) => c[0] === 'deleteProgram')).toBe(true);
   });
 
   it('fills its box with a decorative ASCII frame and animates', () => {

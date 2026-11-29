@@ -1,8 +1,14 @@
 // Ansenjeo-inspired glyph-framebuffer shader for AsciiField: semantic material
 // glyph pools, directional contour strokes (/ \ | -) and Bayer-smoothed tone steps.
-// Pure functions only (no DOM) so every stage is unit-testable with Vitest.
+// Each frame is written as two index buffers (glyph, swatch) that a renderer blits
+// from a pre-baked sprite atlas. Pure functions only (no DOM), unit-tested with Vitest.
 import { clamp } from './ascii';
 import { lattice, nebulaSample, sculpt } from './nebula';
+
+// Glyph alphabet baked into the sprite atlas columns (index 0 = empty).
+export const ATLAS_GLYPHS = " .,:;~-=/\\|_+#%@^*'";
+const CH = Object.create(null);
+for (let i = 0; i < ATLAS_GLYPHS.length; i++) CH[ATLAS_GLYPHS[i]] = i;
 
 export const MATERIAL_GLYPHS = {
   star: ['.', ':', '+', '*'],
@@ -10,6 +16,25 @@ export const MATERIAL_GLYPHS = {
   body: [',', ';', '~', '=', '+'],
   dense: [':', '=', '+', '%', '#', '@'],
   ember: ["'", '^', '*', '%', '@'],
+};
+const POOL = Object.fromEntries(Object.entries(MATERIAL_GLYPHS).map(([k, v]) => [k, v.map((c) => CH[c])]));
+
+// Atlas rows: each swatch bakes a glyph colour and a faint cell tint (see getSwatches).
+export const SWATCH = {
+  DUST: 0,
+  MIST: 1,
+  BODY_MOSS: 2,
+  BODY_ACCENT: 3,
+  BODY_ROSE_DIM: 4,
+  BODY_ROSE: 5,
+  EDGE: 6,
+  EDGE_WARM: 7,
+  WARM_MIST: 8,
+  WARM_BODY: 9,
+  DENSE: 10,
+  CORE: 11,
+  STAR_DIM: 12,
+  STAR: 13,
 };
 
 // 4x4 ordered Bayer matrix normalized to -0.5..+0.5, smooths steps between glyph tones
@@ -27,7 +52,6 @@ export function bayerThreshold(x, y) {
 export const PALETTES = {
   dark: {
     light: false,
-    void: [11, 13, 16],
     dust: [132, 112, 196],
     accent: [143, 169, 211],
     moss: [127, 196, 147],
@@ -37,7 +61,6 @@ export const PALETTES = {
   },
   light: {
     light: true,
-    void: [244, 242, 236],
     dust: [92, 72, 160],
     accent: [47, 83, 137],
     moss: [43, 116, 69],
@@ -56,190 +79,135 @@ export function mixRgb(a, b, k) {
   ];
 }
 
-/**
- * Pick a directional ASCII contour glyph perpendicular to a 2D field gradient.
- * Cells on sharp boundaries of sculpted section shapes draw crisp strokes.
- */
-export function edgeGlyphForGradient(gx, gy) {
-  const angle = Math.atan2(gx, -gy * 0.55);
-  const octant = ((Math.round((angle / Math.PI) * 4) % 4) + 4) % 4;
-  if (octant === 0) return '-';
-  if (octant === 1) return '/';
-  if (octant === 2) return '|';
-  return '\\';
+/** Swatch colours for a palette, in SWATCH order: glyph fg/alpha and cell tint bg/alpha. */
+export function getSwatches(p = PALETTES.dark) {
+  const L = p.light;
+  return [
+    { fg: p.dust, a: L ? 0.3 : 0.24, bg: p.dust, ba: L ? 0.015 : 0.028 },
+    { fg: mixRgb(p.dust, p.accent, 0.55), a: L ? 0.42 : 0.36, bg: p.accent, ba: L ? 0.025 : 0.04 },
+    { fg: mixRgb(p.accent, p.moss, 0.38), a: L ? 0.56 : 0.52, bg: p.moss, ba: L ? 0.04 : 0.075 },
+    { fg: p.accent, a: L ? 0.68 : 0.66, bg: p.accent, ba: L ? 0.05 : 0.085 },
+    { fg: mixRgb(p.accent, p.rose, 0.52), a: L ? 0.58 : 0.56, bg: p.rose, ba: L ? 0.045 : 0.08 },
+    { fg: p.rose, a: L ? 0.68 : 0.7, bg: p.rose, ba: L ? 0.055 : 0.095 },
+    { fg: mixRgb(p.accent, p.moss, 0.28), a: L ? 0.76 : 0.78, bg: p.accent, ba: L ? 0.055 : 0.095 },
+    { fg: mixRgb(p.accent, p.signal, 0.65), a: L ? 0.86 : 0.88, bg: p.signal, ba: L ? 0.08 : 0.13 },
+    { fg: mixRgb(p.accent, p.signal, 0.58), a: L ? 0.74 : 0.76, bg: p.signal, ba: L ? 0.07 : 0.12 },
+    { fg: p.signal, a: L ? 0.84 : 0.88, bg: p.signal, ba: L ? 0.09 : 0.15 },
+    { fg: p.signal, a: L ? 0.86 : 0.9, bg: p.signal, ba: L ? 0.09 : 0.16 },
+    { fg: p.core, a: L ? 0.94 : 0.96, bg: p.signal, ba: L ? 0.11 : 0.18 },
+    { fg: mixRgb(p.accent, p.core, 0.45), a: 0.48, bg: null, ba: 0 },
+    { fg: p.core, a: 0.88, bg: null, ba: 0 },
+  ];
 }
 
-/** Radial warm-lantern falloff around the pointer in cell coordinates. */
+/** Atlas index of the contour stroke perpendicular to a 2D field gradient. */
+export function edgeGlyphIndex(gx, gy) {
+  const angle = Math.atan2(gx, -gy * 0.55);
+  const octant = ((Math.round((angle / Math.PI) * 4) % 4) + 4) % 4;
+  return [CH['-'], CH['/'], CH['|'], CH['\\']][octant];
+}
+
+/** Radial warm-lantern falloff around the pointer in cell coordinates (0 when far). */
 export function lanternLight(x, y, pointer) {
   if (!pointer) return 0;
   const dx = (x - pointer.x) * 0.55;
   const dy = (y - pointer.y) * 1.1;
-  return Math.exp(-(dx * dx + dy * dy) / 52);
+  const d2 = dx * dx + dy * dy;
+  return d2 > 260 ? 0 : Math.exp(-d2 / 52);
 }
 
-/**
- * Shade a single grid cell into glyph + foreground RGB/alpha + subtle cell tint.
- * Returns null for empty space.
- */
-export function shadeCell({
-  x,
-  y,
-  t,
-  sample,
-  sculptedDensity,
-  gradX = 0,
-  gradY = 0,
-  lantern = 0,
-  palette = PALETTES.dark,
-}) {
-  const { hue, star } = sample;
+const pack = (glyph, swatch) => (swatch << 8) | glyph;
 
+/**
+ * Glyph and swatch of one cell, packed as (swatch << 8) | glyph; 0 = empty.
+ * `density` is the sculpted gas density, `star` the star brightness (0 = none).
+ * Positional arguments and a packed number keep the per-cell path allocation-free.
+ */
+export function shadeCell(x, y, t, density, hue, star, gradX, gradY, lantern) {
   if (star > 0) {
-    const si = Math.min(MATERIAL_GLYPHS.star.length - 1, Math.floor(star * MATERIAL_GLYPHS.star.length));
-    const fg = mixRgb(palette.accent, palette.core, clamp(0.45 + lantern * 0.55, 0, 1));
-    return {
-      char: MATERIAL_GLYPHS.star[si],
-      fg,
-      alpha: clamp(0.32 + star * 0.58, 0, 1),
-      bg: null,
-      bgAlpha: 0,
-      material: 'star',
-    };
+    return pack(POOL.star[Math.min(3, Math.floor(star * 4))], star > 0.55 || lantern > 0.35 ? SWATCH.STAR : SWATCH.STAR_DIM);
   }
+  const d = density + lantern * 0.24;
+  if (d < 0.06) return 0;
 
   const dither = bayerThreshold(x, y);
-  const density = sculptedDensity + lantern * 0.24;
-  if (density < 0.06) return null;
-
-  const gradMag = Math.hypot(gradX, gradY);
-
-  // Material-specific glyph vocabularies + Bayer-smoothed transitions
-  const grain = lattice(x * 3 + 11, y * 5 + 17);
-  const windPhase = Math.sin(x * 0.16 - t * 1.4 + y * 0.35);
-
-  let char;
-  let material;
-  let baseRgb;
-  let bgAlpha = 0;
-
-  if (gradMag > 0.24 && density > 0.28 && density < 1.15) {
-    char = edgeGlyphForGradient(gradX, gradY);
-    material = 'edge';
-    baseRgb = mixRgb(palette.accent, palette.moss, hue * 0.45);
-    bgAlpha = palette.light ? 0.05 : 0.09;
-  } else if (density > 0.88) {
-    const pool = lantern > 0.35 ? MATERIAL_GLYPHS.ember : MATERIAL_GLYPHS.dense;
-    const tone = clamp((density - 0.55) / 0.75 + dither * 0.16, 0, 0.999);
-    char = pool[Math.min(pool.length - 1, Math.floor(tone * pool.length))];
-    material = 'dense';
-    baseRgb = mixRgb(palette.signal, palette.core, clamp((density - 0.85) * 1.4, 0, 1));
-    bgAlpha = palette.light ? 0.09 : 0.16;
-  } else if (density > 0.34) {
-    const pool = MATERIAL_GLYPHS.body;
-    const tone = clamp((density - 0.3) / 0.65 + dither * 0.18 + grain * 0.08, 0, 0.999);
-    char = pool[Math.min(pool.length - 1, Math.floor(tone * pool.length))];
-    if (char === ';' && windPhase > 0.65) char = '/';
-    else if (char === ';' && windPhase < -0.65) char = '\\';
-    material = 'body';
-    baseRgb = hue > 0.62
-      ? mixRgb(palette.accent, palette.rose, (hue - 0.62) / 0.38)
-      : mixRgb(palette.accent, palette.moss, clamp(0.62 - hue, 0, 1));
-    bgAlpha = palette.light ? 0.045 : 0.08;
-  } else {
-    const pool = MATERIAL_GLYPHS.mist;
-    const tone = clamp((density - 0.06) / 0.32 + dither * 0.18, 0, 0.999);
-    char = pool[Math.min(pool.length - 1, Math.floor(tone * pool.length))];
-    material = 'mist';
-    baseRgb = mixRgb(palette.dust, palette.accent, hue);
-    bgAlpha = palette.light ? 0.02 : 0.035;
+  if (gradX * gradX + gradY * gradY > 0.0576 && d > 0.28 && d < 1.15) {
+    return pack(edgeGlyphIndex(gradX, gradY), lantern > 0.3 ? SWATCH.EDGE_WARM : SWATCH.EDGE);
   }
-
-  const warmMix = clamp(lantern * 0.78, 0, 1);
-  const fg = warmMix > 0.02 ? mixRgb(baseRgb, palette.signal, warmMix) : baseRgb;
-  const alpha = clamp(
-    (palette.light ? 0.24 : 0.18) + density * (palette.light ? 0.56 : 0.68) + lantern * 0.28,
-    0,
-    1
-  );
-
-  return {
-    char,
-    fg,
-    alpha,
-    bg: fg,
-    bgAlpha: clamp(bgAlpha + lantern * (palette.light ? 0.06 : 0.11), 0, 0.24),
-    material,
-  };
+  if (d > 0.88) {
+    const pool = lantern > 0.35 ? POOL.ember : POOL.dense;
+    const tone = clamp((d - 0.55) / 0.75 + dither * 0.16, 0, 0.999);
+    return pack(pool[Math.floor(tone * pool.length)], d > 1.05 || lantern > 0.4 ? SWATCH.CORE : SWATCH.DENSE);
+  }
+  if (d > 0.34) {
+    const grain = lattice(x * 3 + 11, y * 5 + 17);
+    const tone = clamp((d - 0.3) / 0.65 + dither * 0.18 + grain * 0.08, 0, 0.999);
+    let glyph = POOL.body[Math.floor(tone * POOL.body.length)];
+    if (glyph === CH[';']) {
+      const wind = Math.sin(x * 0.16 - t * 1.4 + y * 0.35);
+      if (wind > 0.65) glyph = CH['/'];
+      else if (wind < -0.65) glyph = CH['\\'];
+    }
+    let swatch;
+    if (lantern > 0.45) swatch = SWATCH.WARM_BODY;
+    else if (lantern > 0.2) swatch = SWATCH.WARM_MIST;
+    else if (hue > 0.62) swatch = d > 0.6 ? SWATCH.BODY_ROSE : SWATCH.BODY_ROSE_DIM;
+    else swatch = d > 0.58 ? SWATCH.BODY_ACCENT : SWATCH.BODY_MOSS;
+    return pack(glyph, swatch);
+  }
+  const tone = clamp((d - 0.06) / 0.32 + dither * 0.18, 0, 0.999);
+  const swatch = lantern > 0.3 ? SWATCH.WARM_MIST : hue > 0.5 ? SWATCH.MIST : SWATCH.DUST;
+  return pack(POOL.mist[Math.floor(tone * POOL.mist.length)], swatch);
 }
 
-/**
- * Evaluate one full viewport frame into an array of shaded cells.
- * Keeps full compatibility with `shape(x, y)` multipliers and `withClearings`.
- */
-export function renderGlyphFrame(
-  cols,
-  rows,
-  t,
-  pointer = null,
-  shape = null,
-  yOffset = 0,
-  palette = PALETTES.dark
-) {
-  if (cols <= 0 || rows <= 0) return [];
-  const cells = [];
+const SAMPLE_OCTAVES = 3; // one detail octave less than the default: cheaper, barely softer
+const STAR_RATE = 0.993;
 
-  let shapeGrid = null;
+/**
+ * Write one frame into `outGlyph` / `outSwatch` (length >= cols * rows; glyph 0 = empty).
+ * `shape(x, y)` multiplies the gas density; cells it fully clears (m = 0) away from
+ * the pointer skip the noise and only keep the occasional star. Returns drawn cells.
+ */
+export function renderGlyphBuffer(cols, rows, t, pointer, shape, yOffset, outGlyph, outSwatch, shapeBuf = null) {
+  if (cols <= 0 || rows <= 0) return 0;
+  const total = cols * rows;
+  let grid = null;
   if (shape) {
-    shapeGrid = new Float32Array(cols * rows);
+    grid = shapeBuf && shapeBuf.length >= total ? shapeBuf : new Float32Array(total);
     for (let y = 0; y < rows; y++) {
-      const rowOff = y * cols;
-      for (let x = 0; x < cols; x++) {
-        shapeGrid[rowOff + x] = shape(x, y);
-      }
+      for (let x = 0; x < cols; x++) grid[y * cols + x] = shape(x, y);
     }
   }
+  const pWorld = pointer ? { x: pointer.x, y: pointer.y + yOffset } : null;
+  let drawn = 0;
 
   for (let y = 0; y < rows; y++) {
-    const rowOff = y * cols;
     const worldY = y + yOffset;
-    const pWorld = pointer ? { x: pointer.x, y: pointer.y + yOffset } : null;
     for (let x = 0; x < cols; x++) {
-      const sample = nebulaSample(x, worldY, t, pWorld);
-      let sculptedDensity = sample.density;
-      let gradX = 0;
-      let gradY = 0;
-
-      if (shapeGrid) {
-        const m = shapeGrid[rowOff + x];
-        sculptedDensity = sculpt(sample.density, m);
-        const mR = x + 1 < cols ? shapeGrid[rowOff + x + 1] : m;
-        const mL = x > 0 ? shapeGrid[rowOff + x - 1] : m;
-        const mD = y + 1 < rows ? shapeGrid[rowOff + cols + x] : m;
-        const mU = y > 0 ? shapeGrid[rowOff - cols + x] : m;
-        gradX = (mR - mL) * 0.5;
-        gradY = (mD - mU) * 0.5;
-      }
-
+      const idx = y * cols + x;
+      const m = grid ? grid[idx] : 1;
       const lantern = lanternLight(x, y, pointer);
-      const shaded = shadeCell({
-        x,
-        y,
-        t,
-        sample,
-        sculptedDensity,
-        gradX,
-        gradY,
-        lantern,
-        palette,
-      });
+      let packed;
 
-      if (shaded) {
-        shaded.x = x;
-        shaded.y = y;
-        cells.push(shaded);
+      if (grid && m <= 0.001 && lantern < 0.05) {
+        const seed = lattice(x * 7 + 3, worldY * 13 + 5);
+        packed = seed > STAR_RATE ? shadeCell(x, y, t, 0, 0, 0.5 + 0.5 * Math.sin(t * (1.5 + seed * 2) + seed * 40), 0, 0, 0) : 0;
+      } else {
+        const sample = nebulaSample(x, worldY, t, pWorld, SAMPLE_OCTAVES);
+        let gradX = 0;
+        let gradY = 0;
+        if (grid) {
+          gradX = ((x + 1 < cols ? grid[idx + 1] : m) - (x > 0 ? grid[idx - 1] : m)) * 0.5;
+          gradY = ((y + 1 < rows ? grid[idx + cols] : m) - (y > 0 ? grid[idx - cols] : m)) * 0.5;
+        }
+        const density = grid ? sculpt(sample.density, m) : sample.density;
+        packed = shadeCell(x, y, t, density, sample.hue, sample.star, gradX, gradY, lantern);
       }
+
+      outGlyph[idx] = packed & 0xff;
+      outSwatch[idx] = packed >> 8;
+      if (packed) drawn++;
     }
   }
-
-  return cells;
+  return drawn;
 }
