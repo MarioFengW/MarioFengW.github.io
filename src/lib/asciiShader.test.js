@@ -72,6 +72,18 @@ describe('atlas alphabet and swatches', () => {
     expect(light[SWATCH.BODY_ACCENT].fg).not.toEqual(dark[SWATCH.BODY_ACCENT].fg);
     expect(light[SWATCH.STAR].bg).toBeNull();
   });
+
+  it('leaves faint gas untinted, so clearings fade out instead of showing as a box', () => {
+    for (const palette of [PALETTES.dark, PALETTES.light]) {
+      const swatches = getSwatches(palette);
+      for (const faint of [SWATCH.DUST, SWATCH.MIST]) {
+        expect(swatches[faint].bg).toBeNull();
+        expect(swatches[faint].ba).toBe(0);
+      }
+      // Denser material keeps its cell tint.
+      expect(swatches[SWATCH.BODY_ACCENT].ba).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe('shadeCell', () => {
