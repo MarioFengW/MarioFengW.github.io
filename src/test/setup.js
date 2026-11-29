@@ -7,6 +7,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Node 25+ has its own Web Storage globals; without --localstorage-file they are
+// undefined and hide jsdom's. Use jsdom's storage (no-op on Node 20 in CI).
+for (const name of ['localStorage', 'sessionStorage']) {
+  if (!globalThis[name] && globalThis.jsdom) {
+    Object.defineProperty(globalThis, name, { value: globalThis.jsdom.window[name], configurable: true });
+  }
+}
+
 // jsdom lacks these browser APIs; tests that need behaviour override them.
 if (!window.matchMedia) {
   window.matchMedia = (query) => ({
