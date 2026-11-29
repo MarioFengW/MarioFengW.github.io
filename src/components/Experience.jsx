@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { experience } from '../data/content';
 import { timelineProgress } from '../lib/scrollMath';
 import useScrollLinked from '../hooks/useScrollLinked';
@@ -6,18 +6,21 @@ import { EXPERIENCE_SHAPES } from '../lib/stages';
 import useNebulaFocus from '../hooks/useNebulaFocus';
 import SectionHeading from './SectionHeading';
 
-/**
- * Career as a timeline: the rail fills as you scroll through it and each
- * milestone lights up once the line reaches it. Entries open as an accordion
- * (pure CSS grid-rows transition; closed panels are inert).
- *
- * Behind it, the page's nebula takes the shape of the role in focus: the
- * hovered entry (fine pointers), otherwise the open one.
- */
 function finePointer() {
   return typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 }
 
+/**
+ * Career as a timeline: the rail fills as you scroll through it and each
+ * milestone lights up once the line reaches it. Entries open as an accordion
+ * (pure CSS grid-rows transition; closed panels are inert). Behind it, the
+ * page's nebula takes the shape of the role in focus: the hovered entry (fine
+ * pointers), otherwise the open one.
+ *
+ * Scroll work:
+ * - Caches .exp-item / .exp-node DOM pairs once on mount (no per-scroll querySelectorAll).
+ * - Writes `data-passed` only when a milestone changes side of the line.
+ */
 export default function Experience() {
   const [openIndex, setOpenIndex] = useState(0);
   const [hoverIndex, setHoverIndex] = useState(null);
@@ -31,34 +34,54 @@ export default function Experience() {
   const progressRef = useRef(null);
   const packetRef = useRef(null);
   const passedRef = useRef([]);
+  const entriesRef = useRef([]);
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    if (!timeline) return;
+    entriesRef.current = [...timeline.querySelectorAll('.exp-item')].map((item) => ({
+      item,
+      node: item.querySelector('.exp-node'),
+    }));
+  }, []);
 
   const toggle = (index) => {
     setOpenIndex((current) => (current === index ? -1 : index));
   };
 
   const update = useCallback((timeline) => {
-    // Read everything first, then write: no layout thrashing.
+    // Cached on mount by the effect above, which runs before useScrollLinked's.
+    const entries = entriesRef.current;
+
+    // Batch all layout reads first
     const rect = timeline.getBoundingClientRect();
     const progress = timelineProgress(rect.top, rect.height, window.innerHeight);
     const reach = rect.top + progress * rect.height;
-    const items = [...timeline.querySelectorAll('.exp-item')];
-    const nodeCenters = items.map((item) => {
-      const node = item.querySelector('.exp-node').getBoundingClientRect();
-      return node.top + node.height / 2;
+    const nodeCenters = entries.map(({ node }) => {
+      if (!node) return Infinity;
+      const r = node.getBoundingClientRect();
+      return r.top + r.height / 2;
     });
-    progressRef.current.style.transform = `scaleY(${progress})`;
-    // A packet of light rides the tip of the line; a milestone pings once as it is reached.
+
+    // Batch all writes second (zero forced reflow inside loop)
+    if (progressRef.current) progressRef.current.style.transform = `scaleY(${progress})`;
+    // A packet of light rides the tip of the line.
     if (packetRef.current) packetRef.current.style.transform = `translateY(${reach - rect.top}px)`;
-    items.forEach((item, index) => {
+
+    entries.forEach(({ item, node }, index) => {
       const passed = nodeCenters[index] <= reach;
-      item.toggleAttribute('data-passed', passed);
-      if (passed && passedRef.current[index] === false) {
-        const node = item.querySelector('.exp-node');
-        node.classList.remove('is-ping');
-        void node.offsetWidth; // restart the animation if it is still running
-        node.classList.add('is-ping');
+      if (passedRef.current[index] !== passed) {
+        item.toggleAttribute('data-passed', passed);
+        // A milestone pings once as it is reached. The CSS animation (off under
+        // reduced motion) restarts by re-adding the class; this reflow only runs
+        // on the frame a milestone is crossed.
+        if (passed && passedRef.current[index] === false && node) {
+          node.classList.remove('is-ping');
+          void node.offsetWidth;
+          node.classList.add('is-ping');
+        }
+        passedRef.current[index] = passed;
       }
-      passedRef.current[index] = passed;
     });
   }, []);
 

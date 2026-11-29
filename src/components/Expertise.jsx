@@ -5,10 +5,11 @@ import useReducedMotion from '../hooks/useReducedMotion';
 import useNebulaFocus from '../hooks/useNebulaFocus';
 import { STAGE_SHAPES } from '../lib/stages';
 import AsciiFlow from './AsciiFlow';
-import NebulaBar from './NebulaBar';
+import NebulaBar, { paintNebulaBar } from './NebulaBar';
 import SectionHeading from './SectionHeading';
 
 const PIPELINE_LINE = ['data', ...expertise.map((item) => item.node)].map((node) => `[ ${node} ]`).join(' ----> ');
+const BAR_WIDTH = 24;
 
 /** How far through a pinned track (0..1) a section whose box is `rect` is. */
 export function pinProgress(top, height, viewport) {
@@ -22,13 +23,16 @@ export function pinProgress(top, height, viewport) {
  * three areas sideways along the pipeline. The step that is in front gives the
  * page nebula its shape (clusters, layers, containers). Under reduced motion
  * the steps simply stack, with no pin and no sideways travel.
+ *
+ * The progress bar is painted through its ref (paintNebulaBar), so its 32 steps
+ * per pass do not re-render the whole section.
  */
 export default function Expertise() {
   const [active, setActive] = useState(0);
-  const [progress, setProgress] = useState(0);
   const reducedMotion = useReducedMotion();
   const pinRef = useRef(null);
   const trackRef = useRef(null);
+  const barRef = useRef(null);
   const activeRef = useRef(0);
   const stepRef = useRef(-1);
 
@@ -38,10 +42,12 @@ export default function Expertise() {
     const rect = pin.getBoundingClientRect();
     const p = pinProgress(rect.top, rect.height, window.innerHeight);
     // Travel until the last step sits where the first one started. offsetLeft is
-    // in the track's own (unzoomed) pixels, the same space as translateX.
+    // in the track's own (unzoomed) pixels, the same space as translateX; reading
+    // it right after the rect above costs no extra layout.
     const steps = track.children;
     const distance = steps.length > 1 ? Math.max(0, steps[steps.length - 1].offsetLeft - steps[0].offsetLeft) : 0;
     track.style.transform = `translateX(${-p * distance}px)`;
+
     const best = Math.round(p * (expertise.length - 1));
     if (best !== activeRef.current) {
       activeRef.current = best;
@@ -50,7 +56,7 @@ export default function Expertise() {
     const step = Math.round(p * 32);
     if (step !== stepRef.current) {
       stepRef.current = step;
-      setProgress(step / 32);
+      paintNebulaBar(barRef.current, step / 32, BAR_WIDTH);
     }
   }, []);
   useScrollLinked(pinRef, update, { enabled: !reducedMotion });
@@ -92,7 +98,7 @@ export default function Expertise() {
           </ol>
           <p className="stage-progress" data-clearing="">
             <span className="stage-progress-node">[ {current.node} ]</span>
-            <NebulaBar progress={progress} width={24} />
+            <NebulaBar ref={barRef} progress={0} width={BAR_WIDTH} />
           </p>
         </div>
       </div>
