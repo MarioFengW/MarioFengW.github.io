@@ -30,7 +30,8 @@ function finePointer() {
  * Contact as a terminal session: `mail mario` composes the email with you (the
  * send link opens your mail client with subject and message filled in), the
  * address can be copied, and the other channels hang off a small wiring diagram.
- * Without JavaScript the send link is still a plain mailto.
+ * Without JavaScript the send link is still a plain mailto. Touch screens get
+ * the wire packet on touch, and the inputs carry mobile keyboard hints.
  */
 export default function Footer() {
   const reducedMotion = useReducedMotion();
@@ -66,7 +67,7 @@ export default function Footer() {
     }
   };
 
-  // Hovering or focusing a channel sends one packet down its wire; never delays the link.
+  // Hovering, touching, or focusing a channel sends one packet down its wire; never delays the link.
   const send = (index) => {
     if (reducedMotion) return;
     nextId.current += 1;
@@ -95,6 +96,7 @@ export default function Footer() {
                     href={link.href}
                     {...linkProps(link.href)}
                     onPointerEnter={() => finePointer() && send(index)}
+                    onPointerDown={(event) => event.pointerType !== 'mouse' && send(index)}
                     onFocus={() => send(index)}
                   >
                     <span className="contact-route-label">{link.label}</span>
@@ -107,7 +109,9 @@ export default function Footer() {
           <div className="contact-direct">
             <a className="contact-email" href={`mailto:${profile.email}`}>{profile.email}</a>
             <button type="button" className="contact-copy-btn" onClick={copy} aria-live="polite">
-              {copied ? '[ copied ]' : '[ copy ]'}
+              <span key={copied ? 'copied' : 'copy'} className="fade-in">
+                {copied ? '[ copied ]' : '[ copy ]'}
+              </span>
             </button>
             {time && (
               <span className="contact-time">
@@ -126,6 +130,8 @@ export default function Footer() {
               type="text"
               name="name"
               autoComplete="name"
+              autoCapitalize="words"
+              enterKeyHint="next"
               placeholder="your name"
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -153,6 +159,7 @@ export default function Footer() {
             <textarea
               name="message"
               rows={4}
+              enterKeyHint="enter"
               placeholder="what are you working on?"
               value={message}
               onChange={(event) => setMessage(event.target.value)}

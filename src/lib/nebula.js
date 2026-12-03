@@ -60,7 +60,8 @@ const STAR_RATE = 0.993; // ~0.7% of empty cells hold a star
 
 /**
  * Sample the nebula at a cell. Returns density (0..1+), hue (0..1) and a star
- * brightness (0..1, 0 = no star). `pointer` (in cells) swirls and brightens the gas.
+ * brightness (0..1, 0 = no star). `pointer` (in cells) swirls and brightens the gas;
+ * an optional `pointer.strength` (0..1, default 1) fades that effect in and out.
  * `octaves` sets the detail of the main gas noise (fewer = cheaper and a bit softer).
  */
 export function nebulaSample(x, y, t, pointer = null, octaves = 4) {
@@ -73,7 +74,7 @@ export function nebulaSample(x, y, t, pointer = null, octaves = 4) {
     const py = (pointer.y * 2) / CELL;
     const dx = u - px;
     const dy = v - py;
-    const falloff = Math.exp(-(dx * dx + dy * dy) / 0.9);
+    const falloff = Math.exp(-(dx * dx + dy * dy) / 0.9) * (pointer.strength ?? 1);
     const angle = 1.4 * falloff; // swirl strongest at the cursor
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);

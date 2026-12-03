@@ -2,12 +2,24 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getFocus, isPaused, registeredSections, setActiveSection, subscribe } from '../lib/nebulaFocus';
 import { blendShapes } from '../lib/stages';
 import { createClearingCache, withClearings } from '../lib/clearings';
-import { frameRates } from '../lib/motion-tokens';
+import { easeOutCubic, frameRates, motionTokens } from '../lib/motion-tokens';
 import useReducedMotion from '../hooks/useReducedMotion';
 import AsciiField from './AsciiField';
 import ScrambleText from './ScrambleText';
 
-export const MORPH_S = 0.9; // seconds for the gas to re-form into the next shape
+export const MORPH_S = motionTokens.duration.morph; // seconds for the gas to re-form into the next shape
+export const CLEARINGS_DIRTY_EVENT = 'nebula:clearings-dirty';
+
+/** Tell the nebula that content moved without a scroll (e.g. an accordion toggled). */
+export function invalidateClearings() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(CLEARINGS_DIRTY_EVENT));
+}
+
+/** Touch-only devices get a lower idle frame rate for the CPU gas pass. */
+function isCoarseMobile() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+}
 
 /** The registered section whose box contains the middle of the viewport. */
 export function sectionAtMiddle(ids, mid) {
@@ -32,10 +44,12 @@ export default function PageNebula() {
   const [focus, setFocus] = useState(getFocus);
   const [paused, setPausedState] = useState(isPaused);
   const [morphing, setMorphing] = useState(false);
+  const [layoutTick, setLayoutTick] = useState(0);
   const morphRef = useRef({ from: null, to: getFocus().shape, start: null });
   const keyRef = useRef(getFocus().key);
   const clearingsRef = useRef(null);
   if (!clearingsRef.current) clearingsRef.current = createClearingCache();
+  const playingRef = useRef(true);
 
   useEffect(
     () =>
@@ -60,14 +74,25 @@ export default function PageNebula() {
 
   // Which section owns the screen: the one under the middle of the viewport.
   // Scrolling and resizing also move the content, so the clearings are re-read.
+  // A paused field repaints once after a layout change so its clearings follow.
   useEffect(() => {
+    let tickId = 0;
+    const invalidate = () => {
+      clearingsRef.current.invalidate();
+      if (!playingRef.current && !tickId) {
+        tickId = requestAnimationFrame(() => {
+          tickId = 0;
+          setLayoutTick((n) => n + 1);
+        });
+      }
+    };
     let rafId = 0;
     const check = () => {
       rafId = 0;
       setActiveSection(sectionAtMiddle(registeredSections(), window.innerHeight / 2));
     };
     const schedule = () => {
-      clearingsRef.current.invalidate();
+      invalidate();
       if (!rafId) rafId = requestAnimationFrame(check);
     };
     check();
@@ -77,23 +102,34 @@ export default function PageNebula() {
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     // Content that grows or shrinks without a scroll (fonts, expanding entries).
-    const layout = typeof ResizeObserver === 'function' ? new ResizeObserver(() => clearingsRef.current.invalidate()) : null;
+    const layout = typeof ResizeObserver === 'function' ? new ResizeObserver(invalidate) : null;
     layout?.observe(document.body);
+    window.addEventListener(CLEARINGS_DIRTY_EVENT, invalidate);
+    // Accordion panels animate grid-template-rows: re-read once they settle.
+    const onTransitionEnd = (event) => {
+      if (event.propertyName === 'grid-template-rows') invalidate();
+    };
+    document.addEventListener('transitionend', onTransitionEnd);
     return () => {
       cancelAnimationFrame(rafId);
+      cancelAnimationFrame(tickId);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
+      window.removeEventListener(CLEARINGS_DIRTY_EVENT, invalidate);
+      document.removeEventListener('transitionend', onTransitionEnd);
       layout?.disconnect();
     };
   }, []);
 
   const playing = !reducedMotion && !paused;
+  playingRef.current = playing;
 
   const shapeFor = useCallback(
     (cols, rows, t) => {
       const morph = morphRef.current;
       if (morph.start === null) morph.start = t;
-      const k = playing ? Math.min(1, (t - morph.start) / MORPH_S) : 1;
+      const linear = playing ? Math.min(1, (t - morph.start) / MORPH_S) : 1;
+      const k = linear < 1 ? easeOutCubic(linear) : 1;
       const shape = blendShapes(morph.from, morph.to, cols, rows, t, k);
       // The gas opens around the content on screen (the field covers the viewport).
       return withClearings(shape, clearingsRef.current.maskFor(cols, rows, window.innerWidth, window.innerHeight));
@@ -101,14 +137,19 @@ export default function PageNebula() {
     [playing]
   );
 
+  const coarse = isCoarseMobile();
+  let fps = coarse ? frameRates.mobileField : frameRates.field;
+  if (morphing || focus.key === 'hero') fps = coarse ? Math.min(frameRates.morph, 18) : frameRates.morph;
+  else if (focus.key.startsWith('weather-')) fps = coarse ? 15 : frameRates.weather;
+
   return (
     <div className="page-nebula" aria-hidden="true">
       <AsciiField
         className="page-nebula-field"
         playing={playing}
-        fps={morphing || focus.key === 'hero' ? frameRates.morph : frameRates.field}
+        fps={fps}
         shapeFor={shapeFor}
-        redrawKey={playing ? null : focus.key}
+        redrawKey={playing ? null : `${focus.key}-${layoutTick}`}
       />
       {focus.label && (
         <p className="nebula-hud">

@@ -49,6 +49,11 @@ function measureView(probe, canvas, rect, cols, rows) {
  * atlas: in one WebGL2 draw call, or one Canvas 2D blit per cell without WebGL2.
  * Cell size, font and atlas are rebuilt only when the grid, the box or the theme
  * changes. The hidden <pre> only lends its font to the grid measurement.
+ *
+ * The pointer comes as two eased copies (see useAsciiLoop): a slower one swirls
+ * the gas on CPU frames, a quicker one moves the lantern. With WebGL2 the shader
+ * warms the cells, and between CPU frames only the lantern is repainted
+ * (`drawPointerFrame`), so it follows the cursor at the display refresh rate.
  */
 export default function AsciiField({
   className = '',
@@ -67,8 +72,8 @@ export default function AsciiField({
   const shapeRef = useRef(shapeFor);
   shapeRef.current = shapeFor;
 
-  const draw = useCallback((cols, rows, t, pointer) => {
-    lastFrameRef.current = [cols, rows, t, pointer];
+  const draw = useCallback((cols, rows, t, swirlPointer, gpuPointer = swirlPointer) => {
+    lastFrameRef.current = [cols, rows, t, swirlPointer, gpuPointer];
     const wrap = wrapRef.current;
     const canvas = canvasRef.current;
     if (!wrap || !probeRef.current || !canvas || cols <= 0 || rows <= 0) return;
@@ -86,7 +91,7 @@ export default function AsciiField({
     if (!view.atlas || view.palette !== palette) {
       const atlas = buildSpriteAtlas(palette, view.font, view.cellW, view.cellH, view.dpr);
       if (!atlas) return;
-      renderer.uploadAtlas(atlas);
+      renderer.uploadAtlas(atlas, palette);
       view = { ...view, atlas, palette };
     }
     viewRef.current = view;
@@ -97,8 +102,13 @@ export default function AsciiField({
     }
     const { glyphs, swatches, shape: shapeBuf } = buffersRef.current;
     const shape = shapeRef.current ? shapeRef.current(cols, rows, t) : null;
-    renderGlyphBuffer(cols, rows, t, pointer, shape, fieldOffset(wrap, view.cssLine), glyphs, swatches, shapeBuf);
-    renderer.draw(cols, rows, glyphs, swatches, view);
+    const gpuLantern = renderer.kind === 'webgl2';
+    renderGlyphBuffer(cols, rows, t, swirlPointer, shape, fieldOffset(wrap, view.cssLine), glyphs, swatches, shapeBuf, { gpuLantern });
+    renderer.draw(cols, rows, glyphs, swatches, view, gpuLantern ? gpuPointer : null);
+  }, []);
+
+  const drawPointerFrame = useCallback((gpuPointer, cols, rows) => {
+    rendererRef.current?.drawLantern(gpuPointer, cols, rows);
   }, []);
 
   // Colours are baked into the atlas, not CSS: repaint the last frame on a theme
@@ -116,7 +126,7 @@ export default function AsciiField({
     };
   }, [draw]);
 
-  useAsciiLoop(wrapRef, probeRef, draw, { playing, fps, trackPointer: true, redrawKey });
+  useAsciiLoop(wrapRef, probeRef, draw, { playing, fps, trackPointer: true, redrawKey, onPointerFrame: drawPointerFrame });
 
   return (
     <div ref={wrapRef} className={`ascii-field ${className}`.trim()} aria-hidden="true">

@@ -4,6 +4,7 @@ import { timelineProgress } from '../lib/scrollMath';
 import useScrollLinked from '../hooks/useScrollLinked';
 import { EXPERIENCE_SHAPES } from '../lib/stages';
 import useNebulaFocus from '../hooks/useNebulaFocus';
+import { invalidateClearings } from './PageNebula';
 import SectionHeading from './SectionHeading';
 
 function finePointer() {
@@ -20,6 +21,8 @@ function finePointer() {
  * Scroll work:
  * - Caches .exp-item / .exp-node DOM pairs once on mount (no per-scroll querySelectorAll).
  * - Writes `data-passed` only when a milestone changes side of the line.
+ * - Toggling an entry tells the page nebula to re-read its clearings on the next
+ *   frame (and again when the grid-rows transition ends), without a scroll.
  */
 export default function Experience() {
   const [openIndex, setOpenIndex] = useState(0);
@@ -47,6 +50,7 @@ export default function Experience() {
 
   const toggle = (index) => {
     setOpenIndex((current) => (current === index ? -1 : index));
+    requestAnimationFrame(invalidateClearings);
   };
 
   const update = useCallback((timeline) => {

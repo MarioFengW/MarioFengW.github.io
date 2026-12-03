@@ -153,7 +153,8 @@ describe('PageTransition', () => {
 
     raf.step(0);
     raf.step(40); // mid-cover
-    const mid = Number(overlay.style.getPropertyValue('--wipe'));
+    const backdrop = overlay.querySelector('.page-transition-backdrop');
+    const mid = Number(backdrop.style.opacity);
     expect(mid).toBeGreaterThan(0);
     expect(mid).toBeLessThan(1);
     expect(scroll).not.toHaveBeenCalled(); // not before the screen is covered
@@ -166,6 +167,7 @@ describe('PageTransition', () => {
     raf.step(100); // reveal starts
     raf.step(100 + 120); // reveal complete
     expect(overlay).not.toHaveClass('is-active');
+    expect(backdrop.style.opacity).toBe('0');
     expect(overlay.style.getPropertyValue('--wipe')).toBe('');
     expect(raf.pending()).toBe(0);
   });

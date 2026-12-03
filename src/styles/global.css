@@ -156,11 +156,13 @@ ul, ol { list-style: none; }
 .links a { color: var(--ink-dim); font-size: var(--fs-xs); transition: color var(--dur-ui) var(--ease); }
 .links a[aria-current] { color: var(--ink); }
 /* Underline grows from the left on hover; stays drawn for the section you're in. */
-.link-label {
-  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
-  transition: background-size var(--dur-ui) var(--ease);
+.link-label { position: relative; display: inline-block; }
+.link-label::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: currentColor; transform: scaleX(0); transform-origin: left;
+  transition: transform var(--dur-ui) var(--ease);
 }
-.links a[aria-current] .link-label { background-size: 100% 1px; }
+.links a[aria-current] .link-label::after { transform: scaleX(1); }
 .nav-toggle, .theme-toggle {
   font: inherit; font-size: var(--fs-xs); color: var(--ink-dim);
   background: none; border: 0; min-height: 44px; padding: 0 4px; cursor: pointer;
@@ -257,7 +259,7 @@ section, .contact { padding: clamp(72px, 10vw, 120px) 0; }
 
 .weather-status {
   padding: 18px 20px; border: 1px solid var(--line-strong);
-  background: var(--panel-bg); backdrop-filter: blur(3px);
+  background: var(--panel-bg);
 }
 .weather-status-head { color: var(--ink-dim); font-size: var(--fs-xs); }
 .weather-status-temp {
@@ -421,7 +423,7 @@ section, .contact { padding: clamp(72px, 10vw, 120px) 0; }
 /* Hover only where a real pointer hovers: touch "hover" on tap is a false state. */
 @media (hover: hover) and (pointer: fine) {
   .links a:hover { color: var(--ink); }
-  .links a:hover .link-label { background-size: 100% 1px; }
+  .links a:hover .link-label::after { transform: scaleX(1); }
   .nav-toggle:hover, .theme-toggle:hover,   .btn:hover { border-color: var(--ink); }
   .btn-primary:hover { background: var(--signal); border-color: var(--signal); color: var(--bg); }
   .socials a:hover { color: var(--ink); }
@@ -489,12 +491,12 @@ section, .contact { padding: clamp(72px, 10vw, 120px) 0; }
   .page-nebula { --cell-font: 15px; --cell-line: 17px; } /* fewer cells per frame on phones */
   .contact-route-handle { display: none; }
   body { font-size: 14px; }
-  .hero-content { padding-top: 120px; }
+  .hero-content { padding: clamp(28px, 7svh, 64px) var(--gutter) 24px; }
   .theme-toggle-label { display: none; }
   .exp-header { grid-template-columns: 2ch minmax(0, 1fr) 3ch; gap: 4px 10px; }
   .exp-metric, .exp-period { grid-column: 2; justify-self: start; }
   .exp-icon { grid-column: 3; grid-row: 1; }
-  .exp-panel-inner { padding-left: 0; }
+  .exp-panel-inner { padding-left: calc(2ch + 10px); }
   .project-card { top: calc(var(--nav-h) + 12px + var(--i, 0) * 10px); }
   .project-period { margin-left: 0; }
   .facts div { grid-template-columns: 1fr; gap: 0; }
@@ -547,10 +549,10 @@ html[data-booted] .boot { display: none; }
       animation-fill-mode: both;
       animation-timeline: view();
     }
-    .hero-content { animation-name: hero-exit; animation-range: exit 0% exit 90%; }
+    .hero-content { animation-name: hero-exit; animation-range: exit 25% exit 95%; }
   }
 }
-@keyframes hero-exit { to { opacity: 0; transform: translateY(-48px); } }
+@keyframes hero-exit { to { opacity: 0; transform: translateY(-24px); } }
 
 /* Touch: social links get a full 44px target. */
 @media (pointer: coarse) {
@@ -559,24 +561,15 @@ html[data-booted] .boot { display: none; }
 
 
 
-/* ------------------------------------------- scroll reveal (CSS only) --- */
-/* Drawings scan in as they enter, driven by scroll position. Without scroll
-   timelines (or with reduced motion) they are simply visible. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .project-main .ascii-flow {
-      animation-name: scan-in;
-      animation-duration: auto;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-  }
+/* --------------------------------------------- one-shot diagram reveal --- */
+/* Each project diagram scans in once, when its card first enters the screen
+   (Projects.jsx sets data-revealed). Only gated while the stack carries
+   data-reveal, which JavaScript adds: without it the diagrams are just visible. */
+.project-main .ascii-flow {
+  transition: clip-path 320ms var(--ease), opacity 320ms var(--ease);
 }
-@keyframes scan-in {
-  from { clip-path: inset(0 0 100% 0); opacity: .3; }
-  to { clip-path: inset(0); opacity: 1; }
+.project-stack[data-reveal] .project-card:not([data-revealed='true']) .project-main .ascii-flow {
+  clip-path: inset(0 0 100% 0); opacity: .25;
 }
 
 
@@ -588,14 +581,18 @@ html[data-booted] .boot { display: none; }
   color: var(--neb-core); text-shadow: 0 0 6px var(--neb-glow);
   font: 700 var(--fs-sm)/1 var(--mono); pointer-events: none;
 }
-.exp-node.is-ping { animation: node-ping 360ms var(--ease); }
+.exp-node::after {
+  content: ''; position: absolute; inset: -2px; pointer-events: none;
+  border: 1px solid var(--accent); opacity: 0;
+}
+.exp-node.is-ping::after { animation: node-ping 360ms var(--ease); }
 @keyframes node-ping {
-  from { box-shadow: 0 0 0 0 var(--neb-glow), 0 0 0 0 var(--accent); }
-  to { box-shadow: 0 0 0 10px transparent, 0 0 0 6px transparent; }
+  from { opacity: .9; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.4); }
 }
 @media (prefers-reduced-motion: reduce) {
   .exp-packet { display: none; }
-  .exp-node.is-ping { animation: none; }
+  .exp-node.is-ping::after { animation: none; }
 }
 
 /* ------------------------------------------------- reading over the gas --- */
@@ -777,4 +774,102 @@ main { position: relative; z-index: 1; }
 .ascii-flow::-webkit-scrollbar { display: none; }
 @media (max-width: 560px) {
   .project-main .ascii-flow pre { font-size: clamp(8px, 2.55vw, 12px); }
+}
+
+/* ============================================ pointer and mobile polish === */
+/* Touch baseline: no grey tap flash, no double-tap zoom delay on controls. */
+html { -webkit-tap-highlight-color: transparent; }
+button, a, [role='button'], .btn, .exp-header, .composer-topic, .stage-tab { touch-action: manipulation; }
+button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -webkit-user-select: none; }
+/* Notches and home indicators (viewport-fit=cover in src/html.js). */
+.site-nav { padding-top: env(safe-area-inset-top, 0px); }
+.contact { padding-bottom: calc(clamp(72px, 10vw, 120px) + env(safe-area-inset-bottom, 0px)); }
+.nebula-hud { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+/* [ menu ] stays on one line at 375px. */
+.nav-toggle { white-space: nowrap; flex: none; }
+@media (pointer: coarse) {
+  /* Under 16px, iOS Safari zooms the page when an input gets focus. */
+  .composer input[type='text'], .composer textarea { font-size: 16px; }
+  /* 44px touch targets. */
+  .contact-routes li { height: auto; min-height: 44px; display: flex; align-items: center; }
+  .contact-routes a { min-height: 44px; align-items: center; }
+  .contact-copy-btn, .composer-topic { min-height: 44px; display: inline-flex; align-items: center; }
+  .contact-wires { align-self: center; }
+}
+@media (max-width: 860px) {
+  /* No sticky stack on phones: a tall card would cover the previous card's links. */
+  .project-card { position: static; top: auto; }
+  .project-stack { gap: 20px; }
+  .links.is-open li { transition-delay: calc(var(--i, 0) * 25ms); }
+}
+
+/* Boot and section wipe: JS writes opacity to these backdrops directly. */
+.boot::before, .page-transition::before { display: none; }
+.boot-backdrop, .page-transition-backdrop {
+  position: absolute; inset: 0; background: var(--bg); pointer-events: none;
+}
+.page-transition-backdrop { opacity: 0; }
+
+/* Expertise: pipeline and jump tabs inside the pinned viewport. */
+.stage-nav { display: flex; flex-direction: column; gap: 10px; width: fit-content; max-width: 100%; }
+.stage-nav .stage-pipeline { margin: 0; }
+.stage-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.stage-tab {
+  font: inherit; font-size: var(--fs-xs); color: var(--ink-dim);
+  background: var(--panel-bg); border: 1px solid var(--line-strong);
+  min-height: 44px; padding: 0 12px; cursor: pointer; white-space: nowrap;
+  transition: color var(--dur-ui) var(--ease), border-color var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease);
+}
+.stage-tab.is-active { color: var(--signal); border-color: var(--signal); }
+.stage-tab:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .stage-tab:hover { color: var(--ink); border-color: var(--ink); }
+}
+/* Depth cue on the steps that are not in front (opacity and transform only). */
+.stage-step {
+  opacity: .45; transform: scale(.97); transform-origin: left center;
+  transition: opacity .26s var(--ease), transform .26s var(--ease), color .26s var(--ease);
+}
+.stage-step.is-active { opacity: 1; transform: none; }
+/* Phones and touch screens: a native swipe carousel instead of the tall pinned
+   track. The viewport sits in the column (no 100vw bleed, which counted the
+   scrollbar and clipped [ deploy ] at 375px). Matches COMPACT_QUERY in Expertise.jsx. */
+@media (max-width: 860px), (pointer: coarse) {
+  .stage-pin { height: auto; }
+  .stage-viewport {
+    position: static; height: auto; gap: 18px; overflow: visible;
+    --bleed: 100%; width: 100%; margin-left: 0; padding-inline: 0;
+  }
+  .stage-steps {
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    gap: 16px; padding-bottom: 8px; scrollbar-width: none; will-change: auto;
+  }
+  .stage-steps::-webkit-scrollbar { display: none; }
+  .stage-step { flex: 0 0 88%; scroll-snap-align: start; scroll-snap-stop: always; opacity: .68; transform: none; }
+  .stage-step.is-active { opacity: 1; }
+}
+
+/* Experience: the open entry's content fades in as the panel grows. */
+.exp-panel-inner {
+  opacity: 0; transform: translateY(-4px);
+  transition: opacity .18s var(--ease), transform .18s var(--ease), visibility 0s linear var(--dur-panel);
+}
+.exp-item.is-open .exp-panel-inner {
+  opacity: 1; transform: none;
+  transition: opacity .18s var(--ease), transform .18s var(--ease), visibility 0s;
+}
+
+/* Buttons: the leading glyph nudges on hover. */
+@media (hover: hover) and (pointer: fine) {
+  .btn > span[aria-hidden='true']:first-child { display: inline-block; transition: transform 150ms var(--ease); }
+  .btn:hover > span[aria-hidden='true']:first-child { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .links a, .link-label::after, .btn, .btn > span, .exp-panel, .exp-panel-inner,
+  .stage-step, .stage-tab, .composer input, .composer textarea, .project-main .ascii-flow, .fade-in {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .stage-step { opacity: 1; transform: none; }
 }

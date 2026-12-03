@@ -1,5 +1,41 @@
 import { useEffect, useRef } from 'react';
 import { gridSize } from '../lib/ascii';
+import { POINTER_DAMPING, frameRates } from '../lib/motion-tokens';
+
+/** Frame-rate-independent exponential smoothing factor in 0..1. */
+export function dampAlpha(lambda, dt) {
+  const clamped = Math.min(0.1, Math.max(0, dt));
+  return 1 - Math.exp(-lambda * clamped);
+}
+
+/**
+ * Advance a pointer state `{ x, y, strength }` toward `target` over `dt` seconds.
+ * Smoothly fades `strength` out to 0 when `target` is null (`pointerleave` / `blur`),
+ * returning null once settled below threshold so idle frames skip pointer math.
+ */
+export function stepPointer(
+  current,
+  target,
+  dt,
+  { posLambda = POINTER_DAMPING.gpu, fadeInLambda = POINTER_DAMPING.fadeIn, fadeOutLambda = POINTER_DAMPING.fadeOut } = {}
+) {
+  if (target) {
+    if (!current) {
+      return { x: target.x, y: target.y, strength: dampAlpha(fadeInLambda, Math.max(dt, 1 / 60)) };
+    }
+    const kPos = dampAlpha(posLambda, dt);
+    const kFade = dampAlpha(fadeInLambda, dt);
+    return {
+      x: current.x + (target.x - current.x) * kPos,
+      y: current.y + (target.y - current.y) * kPos,
+      strength: current.strength + (1 - current.strength) * kFade,
+    };
+  }
+  if (!current) return null;
+  const nextStrength = current.strength * (1 - dampAlpha(fadeOutLambda, dt));
+  if (nextStrength < 0.01) return null;
+  return { x: current.x, y: current.y, strength: nextStrength };
+}
 
 /** How many monospace cells (in `probeHost`'s font) cover a width x height box. */
 export function measureGrid(probeHost, width, height) {
@@ -31,20 +67,41 @@ export function fieldOffset(wrap, lineHeight) {
   return Math.round((top + window.scrollY * GAS_PARALLAX) / lineHeight);
 }
 
+function canHoverFine() {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  );
+}
+
 /**
  * Shared engine for full-box ASCII animations.
  *
- * - Measures how many monospace cells cover `wrapRef` (using the font of `probeRef`).
- * - Calls `draw(cols, rows, t, pointer)` at most `fps` times a second while playing.
- * - Pauses when offscreen or in a background tab; when `playing` is false it draws
- *   one frame and keeps it (resuming continues from the same moment).
- * - Re-measures on box resize and once web fonts finish loading.
- * - With `trackPointer`, passes the eased pointer position in cells (or null).
- * - Changing `redrawKey` restarts the loop, which also repaints a paused frame.
+ * Upgraded pointer architecture:
+ * - Decouples 60/120 Hz GPU lantern updates (`onPointerFrame`) from CPU noise frames (`draw`).
+ * - Uses dt-normalized exponential damping (`dampAlpha`) instead of per-frame `* 0.12` lerp.
+ * - Boosts CPU swirl cadence to `pointerActiveFps` while the mouse moves, then coasts to `fps`.
+ * - Caches `wrapRect` on measure/resize (zero per-pointermove layout reads).
+ * - Ignores non-mouse pointers (`touch`) and fades cleanly out on `pointerleave` / `blur`.
  */
-export default function useAsciiLoop(wrapRef, probeRef, draw, { playing = true, fps = 24, trackPointer = false, redrawKey = null } = {}) {
+export default function useAsciiLoop(
+  wrapRef,
+  probeRef,
+  draw,
+  {
+    playing = true,
+    fps = 24,
+    pointerActiveFps = frameRates.pointerActive,
+    trackPointer = false,
+    redrawKey = null,
+    onPointerFrame = null,
+  } = {}
+) {
   const drawRef = useRef(draw);
   drawRef.current = draw;
+  const onPointerFrameRef = useRef(onPointerFrame);
+  onPointerFrameRef.current = onPointerFrame;
   const elapsedRef = useRef(0); // seconds shown so far; survives pause/resume
 
   useEffect(() => {
@@ -52,63 +109,108 @@ export default function useAsciiLoop(wrapRef, probeRef, draw, { playing = true, 
     const probeHost = probeRef.current;
     if (!wrap || !probeHost) return undefined;
 
-    const frameMs = 1000 / fps;
+    const baseFrameMs = 1000 / Math.max(1, fps);
+    const activeFrameMs = 1000 / Math.max(fps, pointerActiveFps);
+    const ACTIVE_WINDOW_MS = 380;
+
     let cols = 0;
     let rows = 0;
     let rafId = 0;
-    let lastFrame = 0;
+    let lastCpuFrame = 0;
+    let lastRafNow = 0;
+    let lastPointerMoveAt = -Infinity;
     let isVisible = true;
     let target = null;
-    let pointer = null;
+    let gpuPointer = null;
+    let swirlPointer = null;
+    let wrapRect = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
     let metrics = { charWidth: 0, lineHeight: 0 };
     const runStart = performance.now();
     const baseElapsed = elapsedRef.current;
 
     function measure() {
       const rect = wrap.getBoundingClientRect();
+      wrapRect = rect;
       const grid = measureGrid(probeHost, rect.width, rect.height);
       ({ cols, rows } = grid);
       metrics = { charWidth: grid.charWidth, lineHeight: grid.lineHeight };
     }
 
-    function render(now) {
+    function renderCpu(now) {
       const t = playing ? baseElapsed + (now - runStart) / 1000 : baseElapsed;
       elapsedRef.current = t;
-      if (target) {
-        pointer = pointer
-          ? { x: pointer.x + (target.x - pointer.x) * 0.12, y: pointer.y + (target.y - pointer.y) * 0.12 }
-          : { ...target };
-      }
-      drawRef.current(cols, rows, t, pointer);
+      drawRef.current(cols, rows, t, swirlPointer, gpuPointer);
     }
 
     function refresh() {
       measure();
-      render(performance.now());
+      renderCpu(performance.now());
+    }
+
+    function clearPointer() {
+      target = null;
+    }
+
+    function pointerIsActive(now) {
+      if (now - lastPointerMoveAt < ACTIVE_WINDOW_MS) return true;
+      if (target && swirlPointer) {
+        const dist = Math.hypot(target.x - swirlPointer.x, target.y - swirlPointer.y);
+        if (dist > 0.25) return true;
+      }
+      if (!target && (gpuPointer || swirlPointer)) return true; // fading out
+      return false;
     }
 
     function loop(now) {
       rafId = requestAnimationFrame(loop);
-      if (!isVisible || document.hidden) return;
-      if (now - lastFrame < frameMs) return;
-      lastFrame = now;
-      render(now);
+      if (!isVisible || document.hidden) {
+        lastRafNow = now;
+        return;
+      }
+      const dt = lastRafNow ? (now - lastRafNow) / 1000 : 1 / 60;
+      lastRafNow = now;
+
+      const prevGpu = gpuPointer;
+      if (target || gpuPointer || swirlPointer) {
+        gpuPointer = stepPointer(gpuPointer, target, dt, { posLambda: POINTER_DAMPING.gpu });
+        swirlPointer = stepPointer(swirlPointer, target, dt, { posLambda: POINTER_DAMPING.swirl });
+      }
+
+      const targetInterval = pointerIsActive(now) ? activeFrameMs : baseFrameMs;
+      if (now - lastCpuFrame >= targetInterval) {
+        lastCpuFrame = now;
+        renderCpu(now);
+        return;
+      }
+
+      // Between CPU noise frames, re-composite GPU lantern uniform at full 60/120 Hz.
+      if (onPointerFrameRef.current && (gpuPointer || prevGpu)) {
+        onPointerFrameRef.current(gpuPointer, cols, rows);
+      }
     }
 
     function handlePointerMove(event) {
-      const rect = wrap.getBoundingClientRect();
+      if (event.pointerType && event.pointerType !== 'mouse') return;
+      if (!metrics.charWidth || !metrics.lineHeight) return;
+      const rect = wrapRect;
       const inside =
-        event.clientX >= rect.left && event.clientX <= rect.right &&
-        event.clientY >= rect.top && event.clientY <= rect.bottom;
-      if (!inside || !metrics.charWidth) {
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom;
+      if (!inside) {
         target = null;
-        pointer = null;
         return;
       }
       target = {
         x: (event.clientX - rect.left) / metrics.charWidth,
         y: (event.clientY - rect.top) / metrics.lineHeight,
       };
+      lastPointerMoveAt = performance.now();
+    }
+
+    function handleMouseOut(event) {
+      if (!event.relatedTarget && !event.toElement) clearPointer();
     }
 
     refresh();
@@ -125,6 +227,7 @@ export default function useAsciiLoop(wrapRef, probeRef, draw, { playing = true, 
       if (!cancelled) refresh();
     });
 
+    const enablePointer = trackPointer && canHoverFine();
     let observer;
     if (playing) {
       if ('IntersectionObserver' in window) {
@@ -134,7 +237,12 @@ export default function useAsciiLoop(wrapRef, probeRef, draw, { playing = true, 
         observer.observe(wrap);
       }
       rafId = requestAnimationFrame(loop);
-      if (trackPointer) window.addEventListener('pointermove', handlePointerMove, { passive: true });
+      if (enablePointer) {
+        window.addEventListener('pointermove', handlePointerMove, { passive: true });
+        document.addEventListener('pointerleave', clearPointer);
+        document.addEventListener('mouseout', handleMouseOut);
+        window.addEventListener('blur', clearPointer);
+      }
     }
 
     return () => {
@@ -144,6 +252,9 @@ export default function useAsciiLoop(wrapRef, probeRef, draw, { playing = true, 
       resizeObserver?.disconnect();
       window.removeEventListener('resize', refresh);
       window.removeEventListener('pointermove', handlePointerMove);
+      document.removeEventListener('pointerleave', clearPointer);
+      document.removeEventListener('mouseout', handleMouseOut);
+      window.removeEventListener('blur', clearPointer);
     };
-  }, [wrapRef, probeRef, playing, fps, trackPointer, redrawKey]);
+  }, [wrapRef, probeRef, playing, fps, pointerActiveFps, trackPointer, redrawKey]);
 }

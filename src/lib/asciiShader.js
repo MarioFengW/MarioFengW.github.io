@@ -111,13 +111,18 @@ export function edgeGlyphIndex(gx, gy) {
   return [CH['-'], CH['/'], CH['|'], CH['\\']][octant];
 }
 
-/** Radial warm-lantern falloff around the pointer in cell coordinates (0 when far). */
+/**
+ * Radial warm-lantern falloff around the pointer in cell coordinates (0 when far),
+ * scaled by `pointer.strength` (0..1, default 1) so the lantern fades in and out.
+ */
 export function lanternLight(x, y, pointer) {
   if (!pointer) return 0;
+  const strength = pointer.strength ?? 1;
+  if (strength <= 0.001) return 0;
   const dx = (x - pointer.x) * 0.55;
   const dy = (y - pointer.y) * 1.1;
   const d2 = dx * dx + dy * dy;
-  return d2 > 260 ? 0 : Math.exp(-d2 / 52);
+  return d2 > 260 ? 0 : Math.exp(-d2 / 52) * strength;
 }
 
 const pack = (glyph, swatch) => (swatch << 8) | glyph;
@@ -166,13 +171,19 @@ export function shadeCell(x, y, t, density, hue, star, gradX, gradY, lantern) {
 
 const SAMPLE_OCTAVES = 3; // one detail octave less than the default: cheaper, barely softer
 const STAR_RATE = 0.993;
+const GPU_LANTERN_LIFT = 0.14; // density lift near the pointer when the GPU does the warming
 
 /**
  * Write one frame into `outGlyph` / `outSwatch` (length >= cols * rows; glyph 0 = empty).
  * `shape(x, y)` multiplies the gas density; cells it fully clears (m = 0) away from
  * the pointer skip the noise and only keep the occasional star. Returns drawn cells.
+ *
+ * With `options.gpuLantern` (the WebGL2 renderer warms the cells itself, every
+ * display frame) the CPU keeps the gas swirl and a smaller density lift near the
+ * pointer but picks no warm swatches, so the light is not applied twice.
  */
-export function renderGlyphBuffer(cols, rows, t, pointer, shape, yOffset, outGlyph, outSwatch, shapeBuf = null) {
+export function renderGlyphBuffer(cols, rows, t, pointer, shape, yOffset, outGlyph, outSwatch, shapeBuf = null, options = null) {
+  const gpuLantern = Boolean(options && options.gpuLantern);
   if (cols <= 0 || rows <= 0) return 0;
   const total = cols * rows;
   let grid = null;
@@ -182,7 +193,7 @@ export function renderGlyphBuffer(cols, rows, t, pointer, shape, yOffset, outGly
       for (let x = 0; x < cols; x++) grid[y * cols + x] = shape(x, y);
     }
   }
-  const pWorld = pointer ? { x: pointer.x, y: pointer.y + yOffset } : null;
+  const pWorld = pointer ? { x: pointer.x, y: pointer.y + yOffset, strength: pointer.strength ?? 1 } : null;
   let drawn = 0;
 
   for (let y = 0; y < rows; y++) {
@@ -205,7 +216,9 @@ export function renderGlyphBuffer(cols, rows, t, pointer, shape, yOffset, outGly
           gradY = ((y + 1 < rows ? grid[idx + cols] : m) - (y > 0 ? grid[idx - cols] : m)) * 0.5;
         }
         const density = grid ? sculpt(sample.density, m) : sample.density;
-        packed = shadeCell(x, y, t, density, sample.hue, sample.star, gradX, gradY, lantern);
+        packed = gpuLantern
+          ? shadeCell(x, y, t, density + lantern * GPU_LANTERN_LIFT, sample.hue, sample.star, gradX, gradY, 0)
+          : shadeCell(x, y, t, density, sample.hue, sample.star, gradX, gradY, lantern);
       }
 
       outGlyph[idx] = packed & 0xff;

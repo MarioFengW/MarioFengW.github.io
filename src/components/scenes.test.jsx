@@ -68,9 +68,12 @@ describe('BootScreen', () => {
     expect(log().split('\n').length).toBeGreaterThan(2);
     expect(onDone).not.toHaveBeenCalled(); // still typing
     raf.step(1000 + BOOT_LOG_MS + 150); // mid-dissolve
-    const wipe = Number(container.querySelector('.boot').style.getPropertyValue('--wipe'));
+    // The dissolve writes opacity to the backdrop, log and hint (no inherited --wipe).
+    const wipe = Number(container.querySelector('.boot-backdrop').style.opacity);
     expect(wipe).toBeGreaterThan(0);
     expect(wipe).toBeLessThan(1);
+    expect(container.querySelector('.boot-log').style.opacity).toBe(String(wipe));
+    expect(container.querySelector('.boot').style.getPropertyValue('--wipe')).toBe('');
     // "Booted" is announced as the dissolve starts, so the hero intro overlaps it.
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(container.querySelector('.boot')).not.toBeNull();
