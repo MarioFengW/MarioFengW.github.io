@@ -33,7 +33,8 @@ export function createFakeGL(canvas, { compiles = true } = {}) {
         calls.push([prop, ...args]);
         if (prop === 'getShaderParameter' || prop === 'getProgramParameter') return compiles;
         if (prop === 'getExtension') return args[0] === 'WEBGL_lose_context' ? lose : null;
-        if (prop.startsWith('create') || prop === 'getUniformLocation') return { kind: prop, name: args[0] };
+        if (prop === 'getUniformLocation') return { kind: prop, name: args[1] }; // (program, name)
+        if (prop.startsWith('create')) return { kind: prop, name: args[0] };
         return undefined;
       };
     },

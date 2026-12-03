@@ -10,7 +10,9 @@ export default function WeatherStatus({ city, weather, status, localTime }) {
     <aside data-clearing="" className="weather-status" data-status={status} aria-label={`Weather in ${city.name}`}>
       <p className="weather-status-head">$ weather --city {city.name.toLowerCase()}</p>
       <p className="weather-status-temp" aria-hidden={status !== 'ready'}>
-        {status === 'ready' ? weather.temperature : '--'}
+        <span key={status} className="fade-in">
+          {status === 'ready' ? weather.temperature : '--'}
+        </span>
         <span className="weather-status-unit">°C</span>
       </p>
       <dl className="weather-readout" aria-live="polite">

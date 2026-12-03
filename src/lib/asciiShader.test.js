@@ -54,6 +54,11 @@ describe('asciiShader primitives', () => {
     expect(near).toBeLessThan(center);
     expect(far).toBe(0);
   });
+
+  it('lanternLight scales with pointer.strength', () => {
+    expect(lanternLight(10, 10, { x: 10, y: 10, strength: 0.5 })).toBeCloseTo(0.5, 5);
+    expect(lanternLight(10, 10, { x: 10, y: 10, strength: 0 })).toBe(0);
+  });
 });
 
 describe('atlas alphabet and swatches', () => {
@@ -179,6 +184,25 @@ describe('renderGlyphBuffer', () => {
         expect([SWATCH.STAR_DIM, SWATCH.STAR]).toContain(s[i]);
       }
     }
+  });
+
+  it('leaves the warm swatches to the GPU when gpuLantern is set', () => {
+    const warm = (s, g) => Array.from(s).some((v, i) => g[i] && (v === SWATCH.WARM_MIST || v === SWATCH.WARM_BODY || v === SWATCH.EDGE_WARM));
+    const pointer = { x: 20, y: 8, strength: 1 };
+    const cpu = run(40, 16, 1, pointer, () => 0.5, 0);
+    expect(warm(cpu.s, cpu.g)).toBe(true);
+    const g = new Uint8Array(40 * 16);
+    const s = new Uint8Array(40 * 16);
+    renderGlyphBuffer(40, 16, 1, pointer, () => 0.5, 0, g, s, null, { gpuLantern: true });
+    expect(warm(s, g)).toBe(false);
+    expect(g.some((v) => v > 0)).toBe(true);
+  });
+
+  it('a faded-out pointer (strength 0) draws the same frame as no pointer', () => {
+    const none = run(30, 10, 2, null, null, 0);
+    const faded = run(30, 10, 2, { x: 15, y: 5, strength: 0 }, null, 0);
+    expect(Array.from(faded.g)).toEqual(Array.from(none.g));
+    expect(Array.from(faded.s)).toEqual(Array.from(none.s));
   });
 
   it('samples the page-wide gas at the field offset', () => {

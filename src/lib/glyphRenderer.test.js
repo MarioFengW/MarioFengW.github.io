@@ -141,6 +141,29 @@ describe('createGlyphRenderer', () => {
       expect(count(gl, 'drawArrays')).toBe(0);
     });
 
+    it('lights the lantern from the pointer and repaints it without re-uploading cells', () => {
+      const { renderer, gl, atlas } = setup();
+      const uniform = (name) => gl.calls.filter((c) => c[1] && c[1].name === name);
+      renderer.drawLantern({ x: 1, y: 1, strength: 1 }, 3, 2);
+      expect(count(gl, 'drawArrays')).toBe(0); // nothing drawn yet
+
+      renderer.uploadAtlas(atlas, PALETTES.dark);
+      expect(uniform('uSignal').at(-1)[2]).toEqual(PALETTES.dark.signal.map((c) => c / 255));
+      expect(uniform('uLight').at(-1)[2]).toBe(0);
+      renderer.draw(3, 2, g, s, layout, null);
+      expect(uniform('uLantern').at(-1)[2]).toBe(0); // no pointer: lantern off
+
+      const uploads = gl.calls.filter((c) => c[0] === 'texSubImage2D' || c[0] === 'texImage2D').length;
+      renderer.drawLantern({ x: 2, y: 1, strength: 0.5 }, 3, 2);
+      expect(count(gl, 'drawArrays')).toBe(2);
+      expect(uniform('uLantern').at(-1)[2]).toBe(0.5);
+      expect(uniform('uPointer').at(-1).slice(2)).toEqual([2, 1]);
+      expect(gl.calls.filter((c) => c[0] === 'texSubImage2D' || c[0] === 'texImage2D')).toHaveLength(uploads);
+
+      renderer.drawLantern({ x: 2, y: 1, strength: 1 }, 4, 2); // stale grid: skip
+      expect(count(gl, 'drawArrays')).toBe(2);
+    });
+
     it('gives up (no renderer) when the shaders do not compile', () => {
       HTMLCanvasElement.prototype.getContext.mockImplementation(function getContext() {
         return createFakeGL(this, { compiles: false });

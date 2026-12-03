@@ -215,6 +215,13 @@ describe('AsciiField', () => {
 
   it('bends the field toward the pointer and forgets it when it leaves', () => {
     mockReducedMotion(false);
+    // The pointer is only tracked on hover-capable fine pointers (a mouse).
+    window.matchMedia.mockImplementation((query) => ({
+      matches: query.includes('pointer: fine'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     mockIntersectionObserver();
     const raf = mockAnimationFrame();
     const { container } = render(<AsciiField />);

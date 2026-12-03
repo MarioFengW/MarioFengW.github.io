@@ -32,9 +32,11 @@ export function jumpTo({ id, target }) {
  * Section-to-section transition: a diagonal sweep of ASCII glyphs covers the
  * screen, the page jumps while covered, then the glyphs clear in the same order.
  * Never blocks input (pointer-events: none) and a new click interrupts it.
+ * The backdrop's opacity is written to its own node, not inherited via `--wipe`.
  */
 export default function PageTransition() {
   const overlayRef = useRef(null);
+  const backdropRef = useRef(null);
   const preRef = useRef(null);
   const reducedMotion = useReducedMotion();
   const reducedRef = useRef(reducedMotion);
@@ -42,6 +44,7 @@ export default function PageTransition() {
 
   useEffect(() => {
     const overlay = overlayRef.current;
+    const backdrop = backdropRef.current;
     const pre = preRef.current;
     let rafId = 0;
     let seed = 1;
@@ -50,7 +53,7 @@ export default function PageTransition() {
       cancelAnimationFrame(rafId);
       rafId = 0;
       overlay.classList.remove('is-active');
-      overlay.style.removeProperty('--wipe');
+      if (backdrop) backdrop.style.opacity = '0';
       pre.textContent = '';
     }
 
@@ -68,7 +71,7 @@ export default function PageTransition() {
         const progress = easeOutCubic(linear);
         pre.textContent = wipeFrame(cols, rows, progress, phase, seed);
         // Solid backdrop tracks the glyphs so the jump itself is never seen.
-        overlay.style.setProperty('--wipe', String(phase === 'cover' ? progress : 1 - progress));
+        if (backdrop) backdrop.style.opacity = String(phase === 'cover' ? progress : 1 - progress);
 
         if (linear < 1) {
           rafId = requestAnimationFrame(frame);
@@ -107,6 +110,7 @@ export default function PageTransition() {
 
   return (
     <div ref={overlayRef} className="page-transition" aria-hidden="true">
+      <span ref={backdropRef} className="page-transition-backdrop" />
       <pre ref={preRef} className="page-transition-pre" />
     </div>
   );

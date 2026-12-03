@@ -40,13 +40,15 @@ export function bootLog(elapsed) {
 /**
  * Full-screen terminal boot on the first load of a session: the log types out, then dissolves in
  * an ASCII wipe to reveal the page. Click or press any key to skip.
- * Server-rendered so it covers the page from the first paint.
+ * Server-rendered so it covers the page from the first paint. The dissolve writes `opacity`
+ * to the backdrop, log and hint directly instead of an inherited `--wipe` on the overlay.
  */
 export default function BootScreen({ onDone }) {
   const [done, setDone] = useState(false);
   const reducedMotion = useReducedMotion();
-  const overlayRef = useRef(null);
+  const backdropRef = useRef(null);
   const logRef = useRef(null);
+  const hintRef = useRef(null);
   const wipeRef = useRef(null);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
@@ -75,7 +77,6 @@ export default function BootScreen({ onDone }) {
       return undefined;
     }
 
-    const overlay = overlayRef.current;
     const { cols, rows } = measureGrid(wipeRef.current, window.innerWidth, window.innerHeight);
     let start = null;
     let skipped = false;
@@ -89,8 +90,11 @@ export default function BootScreen({ onDone }) {
         announce();
         const linear = Math.min(1, (elapsed - BOOT_LOG_MS) / REVEAL_MS);
         const progress = easeOutCubic(linear);
+        const opacity = String(1 - progress);
         wipeRef.current.textContent = wipeFrame(cols, rows, progress, 'reveal', 7);
-        overlay.style.setProperty('--wipe', String(1 - progress));
+        if (backdropRef.current) backdropRef.current.style.opacity = opacity;
+        if (logRef.current) logRef.current.style.opacity = opacity;
+        if (hintRef.current) hintRef.current.style.opacity = opacity;
         if (linear >= 1) {
           finish();
           return;
@@ -118,10 +122,11 @@ export default function BootScreen({ onDone }) {
 
   if (done) return null;
   return (
-    <div ref={overlayRef} className="boot" aria-hidden="true">
+    <div className="boot" aria-hidden="true">
+      <span ref={backdropRef} className="boot-backdrop" />
       <pre ref={wipeRef} className="boot-wipe" />
       <pre ref={logRef} className="boot-log">{bootLog(0)}</pre>
-      <p className="boot-hint">click or press any key to skip</p>
+      <p ref={hintRef} className="boot-hint">click or press any key to skip</p>
     </div>
   );
 }
