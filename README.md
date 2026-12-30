@@ -41,7 +41,7 @@ CI runs `npm test` before every deploy.
   ASCII wipe; the hero intro starts as it fades. Click/any key skips; skipped under reduced motion;
   hidden without JS; a CSS fail-safe removes it after 4s if JS never runs.
 - **Weather backdrop** (`WeatherBackdrop.jsx`, scenes in `src/lib/weatherField.js`): the live
-  Taipei condition (rain, storm with lightning, snow, clouds, fog, wind, sun rays or stars) fills
+  Guadalajara condition (rain, storm with lightning, snow, clouds, fog, wind, sun rays or stars) fills
   the whole About section; `WeatherStatus.jsx` shows the reading.
 - **Section dividers** (`SectionDivider.jsx`): scroll-linked ASCII bands between sections that sweep
   in and out as you scroll past, labelled with the next section. The hero fades out on scroll (CSS

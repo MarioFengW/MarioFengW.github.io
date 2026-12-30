@@ -5,25 +5,25 @@ export const profile = {
   status: 'Open to internships & research collaborations',
   proof: 'MultiView research: +1.77 pp F1-Macro over baseline · 4 shipped projects · NTU exchange, fall 2026',
   resume: '/Mario_Feng_Wu_Resume.pdf',
-  intro: "I'm Mario, a Computer Science student at Tec de Monterrey, spending this semester on exchange at NTU. I train models, then build and deploy the products around them.",
-  location: 'Guadalajara, Mexico -> Taipei, Taiwan',
+  intro: "I'm Mario, a Computer Science student at Tec de Monterrey, back from an exchange semester at NTU in Taipei. I train models, then build and deploy the products around them.",
+  location: 'Guadalajara, Mexico',
   email: 'mario.fengw@gmail.com',
 };
 
 // Shown as a `key  value` block in the About section.
 export const facts = [
-  { key: 'based_in', value: 'Taipei, TW · NTU exchange' },
-  { key: 'from', value: 'Guadalajara, MX' },
+  { key: 'based_in', value: 'Guadalajara, MX' },
+  { key: 'exchange', value: 'NTU, Taipei · fall 2026' },
   { key: 'focus', value: 'AI/ML · full-stack · cloud' },
   { key: 'offline', value: 'gaming · reading · music' },
 ];
 
 // Fixed location for the live ASCII weather widget (no geolocation prompt).
 export const currentCity = {
-  name: 'Taipei',
-  latitude: 25.033,
-  longitude: 121.5654,
-  timeZone: 'Asia/Taipei',
+  name: 'Guadalajara',
+  latitude: 20.6597,
+  longitude: -103.3496,
+  timeZone: 'America/Mexico_City',
 };
 
 // `primary` links appear in the hero; all of them appear in the contact footer.

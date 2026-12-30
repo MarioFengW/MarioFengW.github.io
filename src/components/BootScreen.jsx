@@ -8,7 +8,7 @@ export const BOOT_LINES = [
   'mario-feng-wu ~ % ./portfolio --boot',
   '[ ok ] mounting /dev/nebula',
   '[ ok ] loading modules: ml · full-stack · cloud',
-  '[ ok ] syncing sky over taipei',
+  '[ ok ] syncing sky over guadalajara',
 ];
 // Short on purpose: the visitor came for the portfolio, not the loader.
 const LINE_MS = 80;

@@ -258,7 +258,7 @@ section, .contact { padding: clamp(72px, 10vw, 120px) 0; }
 .facts dt::after { content: ':'; color: var(--ink-faint); }
 .facts dd { color: var(--ink-dim); }
 
-/* The live sky over Taipei fills the whole About section, edge to edge. */
+/* The live sky over Guadalajara fills the whole About section, edge to edge. */
 
 .weather-status {
   padding: 18px 20px; border: 1px solid var(--line-strong);

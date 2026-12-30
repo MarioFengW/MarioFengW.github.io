@@ -148,7 +148,7 @@ describe('About with live weather', () => {
     expect(await screen.findByText('Rain')).toBeInTheDocument();
     expect(container.querySelector('.weather-status-temp')).toHaveTextContent('26°C');
     expect(container.querySelector('#about')).toHaveAttribute('data-weather', 'rain');
-    expect(screen.getByRole('complementary', { name: 'Weather in Taipei' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Weather in Guadalajara' })).toBeInTheDocument();
   });
 
   it('falls back to clouds and an offline note when the request fails', async () => {

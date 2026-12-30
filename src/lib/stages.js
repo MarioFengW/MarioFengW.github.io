@@ -183,7 +183,7 @@ export function quietGas() {
   return () => 0.35;
 }
 
-/** The live Taipei weather, in gas: rain streaks, snowfall, cloud banks, fog, wind, sun. */
+/** The live Guadalajara weather, in gas: rain streaks, snowfall, cloud banks, fog, wind, sun. */
 export function weatherGas(type) {
   return (cols, rows, t) => {
     switch (type) {

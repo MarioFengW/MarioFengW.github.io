@@ -93,7 +93,7 @@ describe('About', () => {
     const { container } = render(<About />);
     expect(screen.getByText(profile.intro)).toBeVisible();
     expect(screen.getByText('based_in')).toBeInTheDocument();
-    expect(screen.getByText('Taipei')).toBeInTheDocument();
+    expect(screen.getByText('Guadalajara')).toBeInTheDocument();
     expect(container.querySelector('.highlights')).toBeNull();
   });
 });

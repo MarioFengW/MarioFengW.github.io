@@ -14,7 +14,7 @@ export const CHANNELS = [
   { label: 'resume', href: profile.resume, handle: 'resume.pdf' },
 ];
 const ROUTES = routeLines(CHANNELS.length);
-const JOURNEY = ['Guadalajara, MX --------> Taipei, TW'];
+const JOURNEY = ['Guadalajara, MX <-------> Taipei, TW'];
 const CONTACT_FOCUS = { key: 'contact', shape: broadcast, label: '' };
 const COPIED_MS = 1600;
 
@@ -44,7 +44,7 @@ export default function Footer() {
   const [bursts, setBursts] = useState([]);
   const nextId = useRef(0);
 
-  // Local time in Taipei, refreshed every 30 s (read after mount: static HTML never shows a stale time).
+  // Local time in Guadalajara, refreshed every 30 s (read after mount: static HTML never shows a stale time).
   useEffect(() => {
     const tick = () => setTime(localTime(new Date(), currentCity.timeZone));
     tick();
