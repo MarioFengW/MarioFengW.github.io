@@ -41,8 +41,9 @@ describe('nebula focus store', () => {
 });
 
 describe('page shapes', () => {
-  it('hero gas is dense on the right on wide screens, at the top on narrow ones', () => {
-    expect(heroGas(200, 50)(190, 25)).toBeGreaterThan(heroGas(200, 50)(10, 25));
+  it('hero gas is a thin sky at the top that clears where the willow stands', () => {
+    expect(heroGas(200, 50)(20, 2)).toBeGreaterThan(0.3);
+    expect(heroGas(200, 50)(130, 36)).toBe(0);
     expect(heroGas(50, 50)(25, 2)).toBeGreaterThan(heroGas(50, 50)(25, 45));
   });
 

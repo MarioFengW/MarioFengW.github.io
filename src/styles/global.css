@@ -15,29 +15,29 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0b0d10;
-  --bg-raised: #11151a;
-  --ink: #e9e6df;
-  --ink-dim: #a3a9b2;
-  --ink-faint: #80868f; /* 5.3:1 on --bg: AA for small text */
-  --line: #242a32;
-  --line-strong: #39414c;
-  --accent: #8fa9d3;
+  --bg: #000000;
+  --bg-raised: #0a0b0c;
+  --ink: #e5e6e8;
+  --ink-dim: #b2b3b6;
+  --ink-faint: #8b8b8d; /* 6.2:1 on --bg: AA for small text */
+  --line: #242526;
+  --line-strong: #434447;
+  --accent: #8aa8ff;
   --signal: #e0ad62; /* amber phosphor: prompts, progress, focus */
   --ok: #7fc493;
   --ok-ring: rgba(127, 196, 147, .15);
   /* Surfaces that float over animated ASCII */
-  --nav-bg: rgba(11, 13, 16, .86);
-  --panel-bg: rgba(11, 13, 16, .72);
+  --nav-bg: rgba(0, 0, 0, .86);
+  --panel-bg: rgba(0, 0, 0, .72);
   --scanline: rgba(255, 255, 255, .018);
-  --flash: rgba(233, 230, 223, .08);
+  --flash: rgba(229, 230, 232, .08);
   /* ASCII fields */
-  --field: rgba(143, 169, 211, .42);
-  --neb-dust: rgba(132, 112, 196, .42);
-  --neb-blue: rgba(143, 169, 211, .78);
-  --neb-rose: rgba(220, 146, 196, .72);
-  --neb-core: #f4e6c8;
-  --neb-glow: rgba(244, 230, 200, .35);
+  --field: rgba(138, 168, 255, .42);
+  --neb-dust: rgba(150, 154, 172, .5);
+  --neb-blue: rgba(138, 168, 255, .82);
+  --neb-rose: rgba(196, 206, 232, .78);
+  --neb-core: #e2e9ff;
+  --neb-glow: rgba(226, 233, 255, .35);
 
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --display: 'Pixelta', var(--mono);
@@ -85,7 +85,7 @@
   --field: rgba(47, 83, 137, .38);
   --neb-dust: rgba(92, 72, 160, .3);
   --neb-blue: rgba(47, 83, 137, .62);
-  --neb-rose: rgba(160, 58, 122, .55);
+  --neb-rose: rgba(78, 96, 140, .6);
   --neb-core: #7a4300;
   --neb-glow: transparent;
 }
@@ -199,7 +199,9 @@ ul, ol { list-style: none; }
 /* The field draws on one canvas; the hidden <pre> only lends its font to the grid measurement. */
 .ascii-field-probe { visibility: hidden; pointer-events: none; }
 .ascii-field-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-/* Dense on the right, quiet behind the copy on the left. */
+/* The willow stands on the right and scrolls with the hero, over the page nebula.
+   On phones it gets its own band above the name (see the end of this file). */
+.willow-field { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .hero-content {
   position: relative; z-index: 1;
   width: 100%; max-width: var(--max); margin: 0 auto;
@@ -872,4 +874,15 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
     transition-duration: 0.01ms !important;
   }
   .stage-step { opacity: 1; transform: none; }
+}
+
+/* ------------------------------------------------------------ willow --- */
+/* The tree opens around each block of copy: let the blocks hug their text. */
+.hero-content > * { width: fit-content; max-width: 100%; }
+.hero-content > .hero-summary { max-width: 46ch; }
+.hero-content > .hero-proof { max-width: 62ch; }
+@media (max-width: 860px) {
+  .hero { flex-direction: column; align-items: stretch; }
+  .willow-field { position: relative; inset: auto; flex: 1 0 clamp(190px, 30svh, 300px); --cell-font: 8px; --cell-line: 10px; }
+  .hero-content { flex: none; padding-top: 20px; }
 }

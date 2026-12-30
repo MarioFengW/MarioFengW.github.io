@@ -7,7 +7,7 @@ import { frameRates } from '../lib/motion-tokens';
 const themePalette = () => (document.documentElement.dataset.theme === 'light' ? PALETTES.light : PALETTES.dark);
 
 /** Size the canvas to the box and read cell size and font from the probe. */
-function measureView(probe, canvas, rect, cols, rows) {
+export function measureView(probe, canvas, rect, cols, rows) {
   const { charWidth, lineHeight } = measureGrid(probe, rect.width, rect.height);
   const style = window.getComputedStyle(probe);
   const cssLine = parseFloat(style.lineHeight) || lineHeight;

@@ -167,10 +167,15 @@ export const EXPERIENCE_SHAPES = [streams, containers, broadcast, detection];
 // ------------------------------------------------------------ whole page
 // Shapes for the sections that are not a list of stages.
 
-/** Hero: dense on the right, quiet behind the copy (top-heavy on narrow screens). */
+/** Hero: a night sky of thin cloud. It clears where the willow stands (see WillowField). */
 export function heroGas(cols, rows) {
-  if (cols < 70) return (x, y) => 0.15 + 1.1 * (1 - smooth(0.18, 0.45, y / rows));
-  return (x) => 0.15 + 1.1 * smooth(0.3, 0.85, x / cols);
+  if (cols < 70) return (x, y) => 0.3 * (1 - smooth(0.06, 0.2, y / rows));
+  return (x, y) => {
+    const dx = (x / cols - 0.66) / 0.5;
+    const dy = (y / rows - 0.72) / 0.6;
+    const sky = 0.14 + 0.32 * (1 - smooth(0.1, 0.6, y / rows));
+    return sky * smooth(0.8, 1.15, Math.hypot(dx, dy));
+  };
 }
 
 /** Between moments: thin gas everywhere, stars keep twinkling. */

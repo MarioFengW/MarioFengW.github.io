@@ -10,13 +10,13 @@ const rgba = (rgb, a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a.toFixed(3)})`;
 /**
  * Bake every glyph in every swatch colour into one canvas: column = glyph index,
  * row = swatch index, tiles sized in device pixels. Returns null without 2D canvas.
+ * `alphabet` and `swatches` default to the nebula's; the willow brings its own.
  */
-export function buildSpriteAtlas(palette, font, cellW, cellH, dpr) {
+export function buildSpriteAtlas(palette, font, cellW, cellH, dpr, { alphabet = ATLAS_GLYPHS, swatches = getSwatches(palette) } = {}) {
   const tileW = Math.max(1, Math.ceil(cellW * dpr));
   const tileH = Math.max(1, Math.ceil(cellH * dpr));
-  const swatches = getSwatches(palette);
   const canvas = document.createElement('canvas');
-  canvas.width = ATLAS_GLYPHS.length * tileW;
+  canvas.width = alphabet.length * tileW;
   canvas.height = swatches.length * tileH;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
@@ -27,13 +27,13 @@ export function buildSpriteAtlas(palette, font, cellW, cellH, dpr) {
   const w = tileW / dpr;
   const h = tileH / dpr;
   swatches.forEach((sw, s) => {
-    for (let g = 1; g < ATLAS_GLYPHS.length; g++) {
+    for (let g = 1; g < alphabet.length; g++) {
       if (sw.bg && sw.ba > 0.01) {
         ctx.fillStyle = rgba(sw.bg, sw.ba);
         ctx.fillRect(g * w, s * h, w, h);
       }
       ctx.fillStyle = rgba(sw.fg, sw.a);
-      ctx.fillText(ATLAS_GLYPHS[g], g * w, s * h);
+      ctx.fillText(alphabet[g], g * w, s * h);
     }
   });
   return { canvas, tileW, tileH };

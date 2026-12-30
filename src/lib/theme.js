@@ -3,7 +3,7 @@
 
 export const THEME_KEY = 'theme';
 export const THEMES = ['dark', 'light'];
-const META_COLOR = { dark: '#0b0d10', light: '#f4f2ec' };
+const META_COLOR = { dark: '#000000', light: '#f4f2ec' };
 
 export function isTheme(value) {
   return THEMES.includes(value);

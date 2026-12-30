@@ -12,6 +12,7 @@ export const frameRates = {
   mobileField: 12,
   morph: 24,
   pointerActive: 40,
+  willow: 15, // the wind is slow: more frames are not visible
 };
 
 // Exponential damping rates (s^-1) used with `1 - Math.exp(-lambda * dt)`

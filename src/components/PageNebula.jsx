@@ -139,7 +139,7 @@ export default function PageNebula() {
 
   const coarse = isCoarseMobile();
   let fps = coarse ? frameRates.mobileField : frameRates.field;
-  if (morphing || focus.key === 'hero') fps = coarse ? Math.min(frameRates.morph, 18) : frameRates.morph;
+  if (morphing) fps = coarse ? Math.min(frameRates.morph, 18) : frameRates.morph;
   else if (focus.key.startsWith('weather-')) fps = coarse ? 15 : frameRates.weather;
 
   return (

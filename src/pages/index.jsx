@@ -43,7 +43,7 @@ export function Head() {
     <>
       <title>{TITLE}</title>
       <meta name="description" content={DESCRIPTION} />
-      <meta name="theme-color" content="#0b0d10" />
+      <meta name="theme-color" content="#000000" />
       <meta name="color-scheme" content="dark" />
       <link rel="canonical" href={URL} />
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

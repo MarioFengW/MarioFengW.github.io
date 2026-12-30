@@ -2,6 +2,7 @@ import React from 'react';
 import { profile } from '../data/content';
 import useNebulaFocus from '../hooks/useNebulaFocus';
 import { heroGas } from '../lib/stages';
+import WillowField from './WillowField';
 
 /**
  * Hero. Content is visible in the default state (no script-dependent hiding):
@@ -15,6 +16,7 @@ export default function Hero() {
 
   return (
     <section className="hero" id="top">
+      <WillowField />
       <div className="hero-content">
         <h1 data-clearing="">
           {first}
