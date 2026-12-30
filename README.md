@@ -30,6 +30,9 @@ CI runs `npm test` before every deploy.
 ## How the ASCII design works
 
 - **Content** lives in `src/data/content.js`. Edit text, projects, experience and links there.
+- **Hero willow** (`src/components/WillowField.jsx`, drawing in `src/lib/willow.js`): a procedural
+  ASCII willow swaying in the wind. The 12s loop is computed once at 12fps and replayed from memory;
+  under reduced motion it stands still. Dark colours are the "twilight" desktop scheme.
 - **Hero nebula** (`src/components/AsciiField.jsx`, math in `src/lib/nebula.js`): domain-warped
   fractal noise drawn as four coloured glyph layers (dust, blue, rose, hot core) plus twinkling
   stars; the pointer swirls and brightens the gas. ~4ms per full-desktop frame at 24fps; pauses
