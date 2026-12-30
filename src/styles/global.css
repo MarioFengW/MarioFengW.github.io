@@ -13,31 +13,32 @@
   font-display: swap;
 }
 
+/* Dark colours are the twilight scheme of the desktop (Caelestia), value for value. */
 :root {
   color-scheme: dark;
   --bg: #000000;
-  --bg-raised: #0a0b0c;
+  --bg-raised: #101012;
   --ink: #e5e6e8;
-  --ink-dim: #b2b3b6;
+  --ink-dim: #c1c1c3;
   --ink-faint: #8b8b8d; /* 6.2:1 on --bg: AA for small text */
   --line: #242526;
-  --line-strong: #434447;
-  --accent: #8aa8ff;
-  --signal: #e0ad62; /* amber phosphor: prompts, progress, focus */
-  --ok: #7fc493;
-  --ok-ring: rgba(127, 196, 147, .15);
+  --line-strong: #38383a;
+  --accent: #8c9eff;
+  --signal: #c1bbfe; /* lilac: prompts, progress, focus */
+  --ok: #7fd0f5;
+  --ok-ring: rgba(127, 208, 245, .15);
   /* Surfaces that float over animated ASCII */
   --nav-bg: rgba(0, 0, 0, .86);
   --panel-bg: rgba(0, 0, 0, .72);
   --scanline: rgba(255, 255, 255, .018);
   --flash: rgba(229, 230, 232, .08);
   /* ASCII fields */
-  --field: rgba(138, 168, 255, .42);
-  --neb-dust: rgba(150, 154, 172, .5);
-  --neb-blue: rgba(138, 168, 255, .82);
-  --neb-rose: rgba(196, 206, 232, .78);
-  --neb-core: #e2e9ff;
-  --neb-glow: rgba(226, 233, 255, .35);
+  --field: rgba(140, 158, 255, .42);
+  --neb-dust: rgba(139, 139, 141, .6);
+  --neb-blue: rgba(140, 158, 255, .82);
+  --neb-rose: rgba(186, 188, 242, .78);
+  --neb-core: #eef1ff;
+  --neb-glow: rgba(238, 241, 255, .35);
 
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --display: 'Pixelta', var(--mono);

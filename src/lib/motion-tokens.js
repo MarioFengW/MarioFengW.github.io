@@ -11,8 +11,8 @@ export const frameRates = {
   field: 14,
   mobileField: 12,
   morph: 24,
-  pointerActive: 40,
-  willow: 15, // the wind is slow: more frames are not visible
+  pointerActive: 24, // the lantern itself still follows the cursor at the display rate
+  sky: 6, // the hero's sky drifts under half a cell per second
 };
 
 // Exponential damping rates (s^-1) used with `1 - Math.exp(-lambda * dt)`

@@ -23,12 +23,12 @@ const DRIFT = pool("'`,~-*");
 export const WILLOW_PALETTES = {
   dark: {
     light: false,
-    shade: [138, 168, 255], // cool side of the crown
-    mist: [150, 154, 172],
-    moss: [127, 196, 147],
-    signal: [224, 173, 98],
-    core: [226, 233, 255], // cool white highlights
-    ink: [233, 230, 223],
+    shade: [140, 158, 255], // cool side of the crown: the desktop's accent
+    mist: [139, 139, 141], // outline
+    moss: [176, 182, 255], // lavender: the body of the crown
+    signal: [188, 208, 255], // sky blue, where the lamp reaches
+    core: [238, 241, 255], // cool white highlights
+    ink: [229, 230, 232],
   },
   light: {
     light: true,
@@ -300,11 +300,33 @@ function drawGrass(scene, phase, glyphs, swatches, mask) {
       if (seed > 0.12 + li * 1.25 || (mask && mask[i] < 0.5)) continue;
       const set = GRASS[Math.floor(lattice(x + 31, y + 7) * GRASS.length)];
       glyphs[i] = set[Math.min(set.length - 1, Math.floor(clamp01(li + 0.55 * (wind - 0.5) + seed * 0.3) * set.length))];
-      // Moss green, with cool white tips where the lamp hits the first row.
+      // Lavender, with cool white tips where the lamp hits the first row.
       const tip = down < 1.5 && li > 0.75 && lattice(x + 5, y + 90) < li - 0.55;
       swatches[i] = leafSwatch(tip ? 0.95 : 0.25 + 0.1 * li, 0.08 + li * 0.95 + 0.35 * (wind - 0.5));
     }
   }
+}
+
+export const WILLOW_FPS = 12;
+const CACHE_LIMIT = 24 * 1024 * 1024; // bytes; larger grids are drawn live
+
+/**
+ * The wind loops, so each frame of the loop is computed once and then replayed:
+ * after the first 12 seconds the tree costs no more than handing over a buffer.
+ */
+export function createWillowPlayer(scene, mask = null) {
+  const total = scene.cols * scene.rows;
+  const count = LOOP_S * WILLOW_FPS;
+  const frames = total * 2 * count <= CACHE_LIMIT ? new Array(count) : null;
+  const live = frames ? null : { glyphs: new Uint8Array(total), swatches: new Uint8Array(total) };
+  return (time) => {
+    const index = Math.floor(time * WILLOW_FPS + 1e-6) % count;
+    if (frames && frames[index]) return frames[index];
+    const frame = live || { glyphs: new Uint8Array(total), swatches: new Uint8Array(total) };
+    renderWillow(scene, index / WILLOW_FPS, frame.glyphs, frame.swatches, mask);
+    if (frames) frames[index] = frame;
+    return frame;
+  };
 }
 
 /**

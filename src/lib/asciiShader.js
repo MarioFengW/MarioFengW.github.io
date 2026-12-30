@@ -52,12 +52,13 @@ export function bayerThreshold(x, y) {
 export const PALETTES = {
   dark: {
     light: false,
-    dust: [150, 154, 172],
-    accent: [138, 168, 255],
-    moss: [127, 196, 147],
-    rose: [196, 206, 232],
-    signal: [224, 173, 98],
-    core: [226, 233, 255],
+    // The desktop's twilight scheme: outline, primary, success, secondary, tertiary, white.
+    dust: [139, 139, 141],
+    accent: [140, 158, 255],
+    moss: [127, 208, 245],
+    rose: [186, 188, 242],
+    signal: [193, 187, 254],
+    core: [238, 241, 255],
   },
   light: {
     light: true,
@@ -208,7 +209,7 @@ export function renderGlyphBuffer(cols, rows, t, pointer, shape, yOffset, outGly
         const seed = lattice(x * 7 + 3, worldY * 13 + 5);
         packed = seed > STAR_RATE ? shadeCell(x, y, t, 0, 0, 0.5 + 0.5 * Math.sin(t * (1.5 + seed * 2) + seed * 40), 0, 0, 0) : 0;
       } else {
-        const sample = nebulaSample(x, worldY, t, pWorld, SAMPLE_OCTAVES);
+        const sample = nebulaSample(x, worldY, t, pWorld, SAMPLE_OCTAVES, m, lantern * 0.24);
         let gradX = 0;
         let gradY = 0;
         if (grid) {

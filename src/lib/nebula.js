@@ -63,8 +63,10 @@ const STAR_RATE = 0.993; // ~0.7% of empty cells hold a star
  * brightness (0..1, 0 = no star). `pointer` (in cells) swirls and brightens the gas;
  * an optional `pointer.strength` (0..1, default 1) fades that effect in and out.
  * `octaves` sets the detail of the main gas noise (fewer = cheaper and a bit softer).
+ * With `m` (the shape multiplier of the cell) the hue is only computed when the
+ * sculpted gas will be visible; `lift` is the light the caller adds on top.
  */
-export function nebulaSample(x, y, t, pointer = null, octaves = 4) {
+export function nebulaSample(x, y, t, pointer = null, octaves = 4, m = null, lift = 0) {
   let u = x / CELL + t * 0.018;
   let v = (y * 2) / CELL; // glyphs are ~2x taller than wide
   let glow = 0;
@@ -88,7 +90,8 @@ export function nebulaSample(x, y, t, pointer = null, octaves = 4) {
   const qy = fbm(u + 8.3 - t * 0.025, v + 2.8, 2);
   const raw = fbm(u + 3.2 * qx, v + 3.2 * qy, octaves);
   const density = smoothstep(0.44, 0.8, raw) + glow;
-  const hue = fbm(u * 0.45 + 20, v * 0.45 + t * 0.01, 2);
+  const visible = m === null || sculpt(density, m) + lift >= 0.06;
+  const hue = visible ? fbm(u * 0.45 + 20, v * 0.45 + t * 0.01, 2) : 0;
 
   const starSeed = lattice(x * 7 + 3, y * 13 + 5);
   let star = 0;

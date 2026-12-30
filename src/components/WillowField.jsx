@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { WILLOW_GLYPHS, WILLOW_PALETTES, createWillowScene, renderWillow, willowSwatches } from '../lib/willow';
+import { WILLOW_GLYPHS, WILLOW_PALETTES, WILLOW_FPS, createWillowPlayer, createWillowScene, willowSwatches } from '../lib/willow';
 import { buildSpriteAtlas, createGlyphRenderer } from '../lib/glyphRenderer';
 import { clearingMask, toCells } from '../lib/clearings';
 import { isPaused, subscribe } from '../lib/nebulaFocus';
-import { frameRates } from '../lib/motion-tokens';
 import useAsciiLoop from '../hooks/useAsciiLoop';
 import useReducedMotion from '../hooks/useReducedMotion';
 import { measureView } from './AsciiField';
@@ -33,7 +32,7 @@ export default function WillowField() {
   const wrapRef = useRef(null);
   const probeRef = useRef(null);
   const canvasRef = useRef(null);
-  const stateRef = useRef({ renderer: null, view: null, scene: null, mask: null, buffers: null, last: null });
+  const stateRef = useRef({ renderer: null, view: null, scene: null, play: null, last: null });
   const reducedMotion = useReducedMotion();
   const [paused, setPaused] = useState(isPaused);
   useEffect(() => subscribe(() => setPaused(isPaused())), []);
@@ -50,9 +49,8 @@ export default function WillowField() {
       view = measureView(probeRef.current, canvas, rect, cols, rows);
       if (!state.scene || state.scene.cols !== cols || state.scene.rows !== rows) {
         state.scene = createWillowScene(cols, rows, view.cellH / view.cellW || 2);
-        state.buffers = { glyphs: new Uint8Array(cols * rows), swatches: new Uint8Array(cols * rows) };
       }
-      state.mask = copyMask(wrap, rect, cols, rows);
+      state.play = createWillowPlayer(state.scene, copyMask(wrap, rect, cols, rows));
     }
     if (!state.renderer) state.renderer = createGlyphRenderer(canvas);
     if (!state.renderer) return;
@@ -67,8 +65,7 @@ export default function WillowField() {
       view = { ...view, atlas, palette };
     }
     state.view = view;
-    const { glyphs, swatches } = state.buffers;
-    renderWillow(state.scene, t, glyphs, swatches, state.mask);
+    const { glyphs, swatches } = state.play(t);
     state.renderer.draw(cols, rows, glyphs, swatches, view);
   }, []);
 
@@ -93,7 +90,7 @@ export default function WillowField() {
     };
   }, [draw]);
 
-  useAsciiLoop(wrapRef, probeRef, draw, { playing: !paused && !reducedMotion, fps: frameRates.willow, pointerActiveFps: frameRates.willow });
+  useAsciiLoop(wrapRef, probeRef, draw, { playing: !paused && !reducedMotion, fps: WILLOW_FPS, pointerActiveFps: WILLOW_FPS });
 
   return (
     <div ref={wrapRef} className="willow-field" aria-hidden="true">

@@ -5,6 +5,7 @@ import {
   WILLOW_GLYPHS,
   WILLOW_PALETTES,
   createRandom,
+  createWillowPlayer,
   createWillowScene,
   fitWillow,
   gust,
@@ -47,6 +48,14 @@ describe('willow', () => {
     const start = frame(0).glyphs;
     const end = frame(LOOP_S).glyphs;
     expect(end).toEqual(start);
+  });
+
+  it('replays computed frames instead of drawing them again', () => {
+    const play = createWillowPlayer(scene);
+    const first = play(0.5);
+    expect(play(0.5 + LOOP_S)).toBe(first);
+    expect(first.glyphs).toEqual(frame(0.5).glyphs);
+    expect(play(1.5)).not.toBe(first);
   });
 
   it('leaves masked cells empty, so the copy stays readable', () => {
