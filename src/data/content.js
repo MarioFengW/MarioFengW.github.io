@@ -41,13 +41,13 @@ export const expertise = [
   {
     node: 'model',
     title: 'Machine Learning & Robotics',
-    description: 'Applied ML, clinical risk modeling and robotics research from ablations to evaluation.',
+    description: 'Applied ML and robotics research from ablations to evaluation.',
     tag: 'Python · Scikit-learn · MuJoCo · PyTorch · Mask R-CNN',
     shape: 'water lilies forming clusters',
     evidence: [
       'MultiView IoT intrusion detection: 82.56% F1-Macro across 27.8M+ flows (20/20 partitions)',
       'NTU RPL (Who Leads?): imitation-learning handover 7% -> 95% across 900 trials',
-      'NTU AIIM (NAFLD) & Mask R-CNN tomato defect detection (90% detection rate)',
+      'Mask R-CNN tomato defect detection (90% detection rate)',
     ],
   },
   {
@@ -207,13 +207,7 @@ export const courseworkGroups = [
         link: 'https://github.com/MarioFengW/AutoSDV',
       },
       {
-        title: 'NAFLD Checkup Risk Modeling (AIIM)',
-        course: 'Artificial Intelligence & Intelligent Medicine · NDA cohort',
-        detail: 'Longitudinal clinical ML pipeline predicting first NAFLD detection at next checkup: leakage-guarded patient-disjoint & temporal splits, prior air-pollution lags (k=1..5), paired bootstrap AUROC/AUPRC/Brier calibration and automated privacy CI hooks.',
-        stack: 'Python · Scikit-learn · Clinical ML · CI Privacy Guard',
-      },
-      {
-        title: 'Machine Learning (EE5184)',
+        title: 'Machine Learning',
         course: 'NTU Graduate / Advanced ML',
         detail: 'Classical ML, deep learning, CNNs, GNNs, generative models (GANs, Normalizing Flows, VAEs) and reinforcement learning.',
         stack: 'Python · PyTorch · Deep Learning · RL',

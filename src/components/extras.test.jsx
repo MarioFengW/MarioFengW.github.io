@@ -103,7 +103,7 @@ describe('PageNebula Monet integration', () => {
 });
 
 describe('ResearchPage notebook', () => {
-  it('renders all 5 EE5184 ML labs plus applied research explorers and updates live', () => {
+  it('renders all 5 ML labs plus applied research explorers and updates live', () => {
     mockReducedMotion(true);
     mockIntersectionObserver();
     render(<ResearchPage />);

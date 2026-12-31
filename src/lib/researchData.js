@@ -5,7 +5,6 @@ export const RESEARCH_STATUS = {
   paper: { glyph: '■', label: 'miniconf paper' },
   settled: { glyph: '■', label: 'settled' },
   manuscript: { glyph: '◧', label: 'manuscript in prep' },
-  nda: { glyph: '○', label: 'nda cohort' },
 };
 
 // ------------------------------------------------ Copy or Keep? (NTU PP, Paper 35)

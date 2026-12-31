@@ -1050,7 +1050,6 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 .res-kicker { color: var(--ink-faint); font-size: var(--fs-xs); }
 .res-status { color: var(--accent); font-weight: 500; }
 .res-status.is-manuscript { color: var(--signal); }
-.res-status.is-nda { color: var(--ink-dim); }
 .res-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 
 .res-panel {
@@ -1116,7 +1115,6 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 }
 @media (max-width: 560px) {
   .res-bars li { grid-template-columns: 1fr; gap: 2px; }
-  .res-syllabus-list li { grid-template-columns: 1fr; gap: 2px; }
 }
 
 /* --------------------------------------------------- interactive ML SVGs --- */
@@ -1142,20 +1140,11 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 }
 .ml-stats strong { color: var(--ink); }
 
-.res-syllabus { display: grid; gap: 14px; padding-top: 24px; border-top: 1px dashed var(--line-strong); }
 .res-subhead { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
-.res-syllabus-list { border-top: 1px dashed var(--line); }
-.res-syllabus-list li {
-  display: grid; grid-template-columns: 8ch minmax(0, 1fr) auto;
-  gap: 8px 16px; align-items: baseline; padding: 9px 0;
-  border-bottom: 1px dashed var(--line); font-size: var(--fs-xs);
-}
-.res-syl-w { color: var(--accent); font-variant-numeric: tabular-nums; }
-.res-syl-t { color: var(--ink-dim); }
 .res-divider { padding-top: 20px; display: grid; gap: 6px; }
 .res-divider h2 { font: 400 clamp(1.8rem, 4vw, 3rem)/1 var(--display); text-transform: uppercase; }
 .res-three-up {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px; padding-top: 28px; border-top: 1px dashed var(--line-strong);
 }
 .res-card h3 { font: 400 clamp(1.3rem, 2.4vw, 1.8rem)/1.05 var(--display); text-transform: uppercase; }

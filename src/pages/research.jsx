@@ -5,7 +5,6 @@ import CommandPalette from '../components/CommandPalette';
 import { AttentionLab, BpttLab, DiffusionLab, GmmEmLab, RidgeLab } from '../components/MlLabs';
 import useNebulaFocus from '../hooks/useNebulaFocus';
 import { streams } from '../lib/stages';
-import { ML_SYLLABUS } from '../lib/mlLabs';
 import {
   ARENA_AGENTS,
   ARENA_MATRICES,
@@ -21,7 +20,7 @@ const RESEARCH_FOCUS = {
   key: 'ml-notebook',
   shape: streams,
   monet: 'nympheas',
-  label: '[ ml notebook ] interactive EE5184 studies & empirical research',
+  label: '[ ml notebook ] interactive studies & empirical research',
 };
 
 function StatusTag({ kind }) {
@@ -61,7 +60,7 @@ export default function ResearchPage() {
               </p>
               <h1 className="res-title">ML &amp; Research Notebook</h1>
               <p className="res-lead">
-                An interactive notebook built from my <strong>NTU EE5184 Machine Learning</strong> study vault (Weeks 2–14: classical shrinkage, EM, BPTT, self-attention and diffusion) paired with my empirical research in <strong>GPU systems</strong>, <strong>robotics</strong> and <strong>IoT security</strong>.
+                Interactive machine-learning explainers (classical shrinkage, EM, BPTT, self-attention and diffusion) paired with my empirical research in <strong>GPU systems</strong>, <strong>robotics</strong> and <strong>IoT security</strong>.
               </p>
               <nav className="res-jump" aria-label="Notebook sections">
                 <a href="#ridge">01 bias–variance</a>
@@ -74,11 +73,11 @@ export default function ResearchPage() {
               </nav>
             </header>
 
-            {/* ================= PART I: INTERACTIVE ML NOTEBOOK (EE5184) */}
+            {/* ================= PART I: INTERACTIVE ML NOTEBOOK */}
             <section id="ridge" className="res-study" aria-labelledby="h-ridge">
               <div className="res-prose" data-clearing="">
                 <p className="res-kicker">
-                  <StatusTag kind="settled" /> · EE5184 Weeks 2–3 · Statistical Learning
+                  <StatusTag kind="settled" /> · Statistical Learning
                 </p>
                 <h2 id="h-ridge">Bias–Variance &amp; Ridge Shrinkage</h2>
                 <p>
@@ -94,7 +93,7 @@ export default function ResearchPage() {
             <section id="gmm-em" className="res-study" aria-labelledby="h-gmm">
               <div className="res-prose" data-clearing="">
                 <p className="res-kicker">
-                  <StatusTag kind="settled" /> · EE5184 Week 6 · Latent-Variable Models
+                  <StatusTag kind="settled" /> · Latent-Variable Models
                 </p>
                 <h2 id="h-gmm">EM for a Gaussian Mixture Model</h2>
                 <p>
@@ -110,7 +109,7 @@ export default function ResearchPage() {
             <section id="bptt" className="res-study" aria-labelledby="h-bptt">
               <div className="res-prose" data-clearing="">
                 <p className="res-kicker">
-                  <StatusTag kind="settled" /> · EE5184 Week 12 · Sequences &amp; Stability
+                  <StatusTag kind="settled" /> · Sequences &amp; Stability
                 </p>
                 <h2 id="h-bptt">Vanishing &amp; Exploding Gradients (W³⁰)</h2>
                 <p>
@@ -126,7 +125,7 @@ export default function ResearchPage() {
             <section id="attention" className="res-study" aria-labelledby="h-attn">
               <div className="res-prose" data-clearing="">
                 <p className="res-kicker">
-                  <StatusTag kind="settled" /> · EE5184 Week 13 · Transformers
+                  <StatusTag kind="settled" /> · Transformers
                 </p>
                 <h2 id="h-attn">Scaled Dot-Product Self-Attention</h2>
                 <p>
@@ -142,7 +141,7 @@ export default function ResearchPage() {
             <section id="diffusion" className="res-study" aria-labelledby="h-diff">
               <div className="res-prose" data-clearing="">
                 <p className="res-kicker">
-                  <StatusTag kind="settled" /> · EE5184 Week 14 · Generative Models
+                  <StatusTag kind="settled" /> · Generative Models
                 </p>
                 <h2 id="h-diff">Forward Diffusion Kernel q(zₜ | x₀)</h2>
                 <p>
@@ -153,20 +152,6 @@ export default function ResearchPage() {
                 </p>
               </div>
               <DiffusionLab />
-            </section>
-
-            {/* Compact EE5184 Syllabus Map */}
-            <section className="res-syllabus" data-clearing="" aria-label="EE5184 Syllabus index">
-              <h2 className="res-subhead">NTU EE5184 · Course Map (Weeks 2–14)</h2>
-              <ol className="res-syllabus-list">
-                {ML_SYLLABUS.map((row) => (
-                  <li key={row.weeks}>
-                    <span className="res-syl-w">{row.weeks}</span>
-                    <span className="res-syl-t">{row.topic}</span>
-                    <StatusTag kind={row.status} />
-                  </li>
-                ))}
-              </ol>
             </section>
 
             {/* ================= PART II: APPLIED RESEARCH ARCHIVE */}
@@ -311,13 +296,6 @@ export default function ResearchPage() {
                 </p>
               </article>
               <article className="res-card" data-clearing="">
-                <p className="res-kicker"><StatusTag kind="nda" /> · NTU AIIM (Fall 2026)</p>
-                <h3>NAFLD Risk Modeling</h3>
-                <p>
-                  Leakage-guarded longitudinal clinical ML pipeline (patient-disjoint &amp; temporal splits, prior air-pollution lags <code>k=1..5</code>, paired bootstrap calibration &amp; privacy CI).
-                </p>
-              </article>
-              <article className="res-card" data-clearing="">
                 <p className="res-kicker"><StatusTag kind="settled" /> · ITESM (2024)</p>
                 <h3>Tomato Defect Detection</h3>
                 <p>
@@ -348,7 +326,7 @@ export default function ResearchPage() {
 
 export function Head() {
   const title = 'ML & Research Notebook · Mario Feng Wu';
-  const desc = 'Interactive NTU EE5184 Machine Learning labs (Ridge, EM-GMM, BPTT, Self-Attention, Diffusion) paired with empirical GPU, robotics and IoT ML research.';
+  const desc = 'Interactive machine-learning labs (Ridge, EM-GMM, BPTT, Self-Attention, Diffusion) paired with empirical GPU, robotics and IoT ML research.';
   return (
     <>
       <title>{title}</title>

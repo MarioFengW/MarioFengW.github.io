@@ -6,11 +6,10 @@ import {
   diffusionLab,
   fitRidgeLab,
   initGmmLab,
-  ML_SYLLABUS,
   stepGmmLab,
 } from './mlLabs';
 
-describe('EE5184 interactive ML labs math', () => {
+describe('Interactive ML labs math', () => {
   it('fitRidgeLab shows variance shrinking and bias rising as lambda increases', () => {
     const loose = fitRidgeLab({ degree: 9, lambda: 0.0001, noise: 0.25 });
     const reg = fitRidgeLab({ degree: 9, lambda: 2.0, noise: 0.25 });
@@ -75,6 +74,5 @@ describe('EE5184 interactive ML labs math', () => {
     expect(d0.points).toHaveLength(72);
     expect(d0.signal).toBeCloseTo(1, 2);
     expect(d1000.noise).toBeGreaterThan(0.99);
-    expect(ML_SYLLABUS).toHaveLength(8);
   });
 });

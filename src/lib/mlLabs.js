@@ -1,4 +1,4 @@
-// Pure, deterministic mathematical engines for the 5 interactive EE5184 ML labs
+// Pure, deterministic mathematical engines for the 5 interactive ML labs
 // on `/research/`. Zero DOM or third-party dependencies so every equation and
 // edge case is unit-tested directly with Vitest.
 
@@ -263,7 +263,7 @@ const K_BASE = [
 
 /**
  * Compute A = softmax((Q K^T) / sqrt(dk) + M) where Q/K variance scales with dk
- * (matching the Week 13 proof that unscaled dot-products grow as O(sqrt(dk))).
+ * (since unscaled dot-products grow as O(sqrt(dk))).
  */
 export function attentionLab({ dk = 16, scaled = true, causal = false } = {}) {
   const n = ATTN_TOKENS.length;
@@ -345,15 +345,3 @@ export function diffusionLab({ t = 250, schedule = 'cosine' } = {}) {
     snrDb: +(10 * Math.log10(Math.max(1e-5, ab) / Math.max(1e-5, 1 - ab))).toFixed(1),
   };
 }
-
-// EE5184 course syllabus map from Mario's NTU Fall 2026 vault.
-export const ML_SYLLABUS = [
-  { weeks: 'W2–W3', topic: 'Bias–Variance, Ridge Shrinkage, LDA & SVM Hinge Loss', status: 'settled' },
-  { weeks: 'W4', topic: 'AdaBoost (α = 2β, exponential loss) & Bootstrap / Bagging', status: 'settled' },
-  { weeks: 'W5–W6', topic: 'PCA, K-means, Hierarchical Clustering, Naive Bayes, GMM (EM) & Gibbs', status: 'settled' },
-  { weeks: 'W7–W10', topic: 'MLP, MLE/Cross-Entropy, Backprop, CNN, GNN & VAE (ELBO + Gaussian KL)', status: 'settled' },
-  { weeks: 'W11', topic: 'GANs, Wasserstein Distance & Normalizing Flows (Change of Variables)', status: 'settled' },
-  { weeks: 'W12', topic: 'RNN, BPTT, Vanishing/Exploding Gradients (W³⁰), Clipping & LSTM', status: 'settled' },
-  { weeks: 'W13', topic: 'Scaled Self-Attention (Q, K, V), Causal Masking, Transformers, BERT & GPT', status: 'settled' },
-  { weeks: 'W14', topic: 'Diffusion Models — Forward Kernel q(zₜ|x), ELBO & Noise Prediction', status: 'settled' },
-];

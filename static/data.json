@@ -20,7 +20,7 @@
       "institution": "National Taiwan University (NTU)",
       "program": "Exchange Program — College of EECS (CSIE)",
       "period": "Aug 2026 - Dec 2026",
-      "courses": ["Parallel Programming (PP)", "Robot Perception & Learning (RPL)", "Software-Defined Vehicles (MSDV)", "AI & Intelligent Medicine (AIIM)", "Machine Learning (EE5184)"]
+      "courses": ["Parallel Programming (PP)", "Robot Perception & Learning (RPL)", "Software-Defined Vehicles (MSDV)", "AI & Intelligent Medicine (AIIM)", "Machine Learning"]
     }
   ],
   "research": [
@@ -62,15 +62,6 @@
         "f1Macro": "82.56% vs 80.79% baseline (+1.77 pp)",
         "accuracy": "90.18%",
         "pairedPartitionsWon": "20/20"
-      }
-    },
-    {
-      "id": "aiim-nafld",
-      "title": "Predicting First NAFLD Detection at Next Checkup",
-      "venue": "NTU CSIE — Artificial Intelligence & Intelligent Medicine (Fall 2026)",
-      "status": "nda",
-      "metrics": {
-        "note": "Longitudinal clinical cohort under NDA; leakage-guarded patient-disjoint & temporal splits, prior pollution lags (k=1..5), paired bootstrap calibration."
       }
     },
     {

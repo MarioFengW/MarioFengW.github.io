@@ -14,7 +14,7 @@
 
 ## Education
 - Tecnológico de Monterrey (ITESM) — B.S. in Computer Science and Technology (Aug 2023 – Jun 2027), GPA: 97/100.
-- National Taiwan University (NTU) — Exchange Program, College of EECS / CSIE (Aug 2026 – Dec 2026): Parallel Programming (PP), Robot Perception & Learning (RPL), Software-Defined Vehicles (MSDV), Artificial Intelligence & Intelligent Medicine (AIIM), Machine Learning (EE5184).
+- National Taiwan University (NTU) — Exchange Program, College of EECS / CSIE (Aug 2026 – Dec 2026): Parallel Programming (PP), Robot Perception & Learning (RPL), Software-Defined Vehicles (MSDV), Artificial Intelligence & Intelligent Medicine (AIIM), Machine Learning.
 
 ## Research
 1. MultiView Stacking for IoT Intrusion Detection (ITESM Next-Gen Scientist, Jan 2026 – Ongoing, manuscript in prep)
@@ -26,9 +26,7 @@
 3. Who Leads? Zero-Shot Coordination & Bimanual Handover (NTU CSIE Robot Perception & Learning, Fall 2026)
    - Repo: https://github.com/MarioFengW/who-leads
    - Results: Mario's imitation-learning handover study (900 trials/condition) improves success from 7% to 95% (waiting giver) and 31% to 91% (approaching giver). Team two-robot carrying arena (107,520 trips) reaches 83% / 66% / 44% zero-shot success across 1 / 4 / 8 obstacles.
-4. NAFLD First-Detection Risk Modeling (NTU AIIM, Fall 2026, NDA clinical cohort)
-   - Leakage-guarded longitudinal ML pipeline with patient-disjoint & temporal splits, prior air-pollution lag features (k=1..5), paired bootstrap AUROC/AUPRC/Brier calibration, and automated privacy CI checks.
-5. Real-Time Tomato Defect Detection (ITESM, Sep 2024 – Nov 2024, Dr. Saul Cuen Rochin)
+4. Real-Time Tomato Defect Detection (ITESM, Sep 2024 – Nov 2024, Dr. Saul Cuen Rochin)
    - Mask R-CNN reaching 90% detection rate across 250+ annotated and augmented tomato images.
 
 ## Selected Engineering Projects
