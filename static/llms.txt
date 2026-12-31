@@ -1,0 +1,48 @@
+# Mario Feng Wu — AI/ML, Systems & Full-Stack Engineer
+
+> Computer Science student at Tecnológico de Monterrey (GPA 97/100), returning from an exchange semester at National Taiwan University (CSIE, Fall 2026). Building machine-learning & robotics models and the full-stack, cloud-deployed systems around them.
+
+- Website: https://mariofengw.github.io/
+- Research notebook: https://mariofengw.github.io/research/
+- Structured JSON: https://mariofengw.github.io/data.json
+- Resume PDF: https://mariofengw.github.io/Mario_Feng_Wu_Resume.pdf
+- GitHub: https://github.com/MarioFengW
+- LinkedIn: https://www.linkedin.com/in/mariofengwu/
+- Email: mario.fengw@gmail.com
+- Location: Guadalajara, Mexico
+- Availability: Open to internships & research collaborations
+
+## Education
+- Tecnológico de Monterrey (ITESM) — B.S. in Computer Science and Technology (Aug 2023 – Jun 2027), GPA: 97/100.
+- National Taiwan University (NTU) — Exchange Program, College of EECS / CSIE (Aug 2026 – Dec 2026): Parallel Programming (PP), Robot Perception & Learning (RPL), Software-Defined Vehicles (MSDV), Artificial Intelligence & Intelligent Medicine (AIIM), Machine Learning (EE5184).
+
+## Research
+1. MultiView Stacking for IoT Intrusion Detection (ITESM Next-Gen Scientist, Jan 2026 – Ongoing, manuscript in prep)
+   - Dataset: CIC IoT-DIAD 2024 (27.8M+ flows). Four semantic feature views, one Random Forest each, Random Forest meta-learner with 3-fold CV and undersampling + SMOTE inside folds.
+   - Results: Beats single-model baseline in 20/20 paired partitions — 82.56% vs 80.79% F1-Macro (+1.77 pp), 90.18% accuracy, with ablations and LightGBM/stacking controls.
+2. Copy or Keep? Cost-Aware KV-Cache Compaction Across Commodity GPUs (NTU Parallel Programming MiniConf 2026, Paper 35)
+   - Repo: https://github.com/squarejellyfish/pp-final
+   - Results: Qwen3-8B / FlashInfer FA2 across RTX 3090, 4090, 5070 Ti. Compact beats Masked 1.66–3.73x at H=64 (RTX 4090), 1.79–3.79x (RTX 5070 Ti), 1.18–3.70x (RTX 3090). Keep-Indexed runs at 0.43x of Compact at H=1 and 0.97x at H=64 (RTX 4090). Cost controller decides in 0.47 ms and scales at 94.4%–98.1% on 2x RTX 3090.
+3. Who Leads? Zero-Shot Coordination & Bimanual Handover (NTU CSIE Robot Perception & Learning, Fall 2026)
+   - Repo: https://github.com/MarioFengW/who-leads
+   - Results: Mario's imitation-learning handover study (900 trials/condition) improves success from 7% to 95% (waiting giver) and 31% to 91% (approaching giver). Team two-robot carrying arena (107,520 trips) reaches 83% / 66% / 44% zero-shot success across 1 / 4 / 8 obstacles.
+4. NAFLD First-Detection Risk Modeling (NTU AIIM, Fall 2026, NDA clinical cohort)
+   - Leakage-guarded longitudinal ML pipeline with patient-disjoint & temporal splits, prior air-pollution lag features (k=1..5), paired bootstrap AUROC/AUPRC/Brier calibration, and automated privacy CI checks.
+5. Real-Time Tomato Defect Detection (ITESM, Sep 2024 – Nov 2024, Dr. Saul Cuen Rochin)
+   - Mask R-CNN reaching 90% detection rate across 250+ annotated and augmented tomato images.
+
+## Selected Engineering Projects
+- ForgeTask (Feb–Jun 2026): Spring Boot + Next.js + JWT + Oracle Autonomous DB vector RAG on OKE, blue-green OCI DevOps CI/CD & Selenium E2E; 71% sprint completion, 35% below hour estimates. https://github.com/JRV-XVI/oci-chatbot
+- Hack2Dawn (Feb–May 2026): PawnGuard CTF website for 70 participants (Next.js, React, TypeScript, TailwindCSS). https://hack.pawnguard.org
+- In & Out (Aug–Dec 2025): Banco de Alimentos Jalisco mobile logistics (React Native, Expo, TypeScript, Supabase Realtime, 7-state lifecycle, automatic vehicle assignment). https://github.com/JRV-XVI/in-and-out
+- Connect the Schools (Feb–Jun 2025): Mexicanos Primero Jalisco platform for 3,000+ schools across 8+ categories (React, Node.js, PostgreSQL, Knex). https://github.com/JRV-XVI/connect-the-schools
+- AutoSDV / MSDV (Fall 2026): ROS 2 & Autoware autonomous vehicle labs (GLIM 3D mapping, NDT localization, LiDAR-camera calibration, Speed PID). https://github.com/MarioFengW/AutoSDV
+- Route Planning & Emergency Voronoi: KD-Tree, BFS/DFS/UCS/IDDFS/A* on OpenStreetMap + Voronoi hospital routing. https://github.com/MarioFengW/route-planning
+- Data Structures & Algorithms (C++17): 20 consolidated repos + SFML visualizer. https://github.com/MarioFengW/data-structures-algorithms
+- Submerged Territories: Vue 3 + Three.js + Express 3D museum. https://github.com/MarioFengW/submerged-territories
+
+## Leadership & Experience
+- EPAM Systems — NextGen University Program Trainee in Cloud & DevOps (Dec 2025 – Mar 2026).
+- Amco International — Data Analyst Intern (Nov 2024 – May 2025): Make.com automation across 10 events, ChatGPT workflow (10+ assets/event), Mailchimp campaigns to 45,000+ contacts.
+- PawnGuard — Board of Directors (Sep 2025 – Jun 2026).
+- Guadalahacks & TECoding — Board of Directors (Jun 2024 – Dec 2025).

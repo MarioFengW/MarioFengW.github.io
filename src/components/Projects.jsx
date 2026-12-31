@@ -266,7 +266,13 @@ export default function Projects() {
 
         <div className="academic-links">
           {academicLinks.map((link) => (
-            <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer">
+            <a
+              key={link.label}
+              href={link.href}
+              data-no-transition={link.internal ? '' : undefined}
+              target={link.internal ? undefined : '_blank'}
+              rel={link.internal ? undefined : 'noopener noreferrer'}
+            >
               <span aria-hidden="true">&gt;</span> {link.label} <span aria-hidden="true">↗</span>
             </a>
           ))}

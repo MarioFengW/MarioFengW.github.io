@@ -264,6 +264,7 @@ export const community = [
 ];
 
 export const academicLinks = [
+  { label: 'research notebook', href: '/research/', internal: true },
   { label: 'ITESM CS curriculum', href: 'https://samp.itesm.mx/Programas/VistaPrograma?clave=ITC19&modoVista=Default&idioma=EN&cols=0' },
   { label: 'certifications', href: 'https://www.linkedin.com/in/mariofengwu/details/certifications/' },
 ];

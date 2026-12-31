@@ -51,10 +51,11 @@ export function useActiveSection(ids) {
   return active;
 }
 
-export default function Header() {
+export default function Header({ subpage = false }) {
   const [open, setOpen] = useState(false);
   const active = useActiveSection(navItems);
   const headerRef = useRef(null);
+  const prefix = subpage ? '/' : '';
 
   useEffect(() => {
     if (!open) return undefined;
@@ -77,7 +78,7 @@ export default function Header() {
   return (
     <header className="site-nav" ref={headerRef}>
       <div className="nav-inner">
-        <a className="nav-mark" href="#top">
+        <a className="nav-mark" href={subpage ? '/' : '#top'} data-no-transition={subpage ? '' : undefined}>
           <span className="nav-prompt" aria-hidden="true">~/</span>mario-feng-wu
           <span className="caret" aria-hidden="true">_</span>
         </a>
@@ -107,9 +108,10 @@ export default function Header() {
             {navItems.map((item, index) => (
               <li key={item} style={{ '--i': index }}>
                 <a
-                  href={`#${item}`}
+                  href={`${prefix}#${item}`}
+                  data-no-transition={subpage ? '' : undefined}
                   onClick={() => setOpen(false)}
-                  aria-current={active === item ? 'location' : undefined}
+                  aria-current={!subpage && active === item ? 'location' : undefined}
                 >
                   <span className="link-label">{item}</span>
                 </a>

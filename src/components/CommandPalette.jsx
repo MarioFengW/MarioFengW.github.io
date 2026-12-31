@@ -20,7 +20,7 @@ export function openCommandPalette() {
  * commands (`ls projects`, `cat multiview`, `whoami`, `card`, `theme`, `ascii`,
  * `copy`, `resume`) without adding any friction for regular visitors.
  */
-export default function CommandPalette() {
+export default function CommandPalette({ subpage = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -66,11 +66,19 @@ export default function CommandPalette() {
   const execute = useCallback((cmdString) => {
       const actions = {
         navigateSection: (hash) => {
-          const target = document.querySelector(hash);
+          const target = !subpage ? document.querySelector(hash) : null;
           if (target) {
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             window.history.pushState(null, '', hash);
+          } else {
+            window.location.assign(`/${hash}`);
           }
+        },
+        navigatePage: (path) => {
+          window.location.assign(path);
+        },
+        openExternal: (path) => {
+          window.open(path, '_blank', 'noopener,noreferrer');
         },
         toggleTheme: () => {
           const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
@@ -99,7 +107,7 @@ export default function CommandPalette() {
       }
       setQuery('');
       if (res.close) setOpen(false);
-    }, []);
+    }, [subpage]);
 
   const onInputKeyDown = (event) => {
     if (event.key === 'ArrowDown') {

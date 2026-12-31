@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import CommandPalette, { openCommandPalette } from './CommandPalette';
 import PageNebula from './PageNebula';
+import ResearchPage, { Head as ResearchHead } from '../pages/research';
 import useNebulaFocus from '../hooks/useNebulaFocus';
 import { registerSection, resetFocus, setActiveSection } from '../lib/nebulaFocus';
 import { quietGas } from '../lib/stages';
@@ -98,5 +99,28 @@ describe('PageNebula Monet integration', () => {
     const ctx = contexts.get(container.querySelector('canvas'));
     expect(ctx.frame.length).toBeGreaterThan(0);
     expect(container.querySelector('.nebula-hud').textContent).toContain('[ test ] bridge');
+  });
+});
+
+describe('ResearchPage notebook', () => {
+  it('renders all studies and updates both interactive explorers cleanly', () => {
+    mockReducedMotion(true);
+    mockIntersectionObserver();
+    render(<ResearchPage />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Research Notebook' })).toBeInTheDocument();
+
+    // PP explorer: toggle tight memory cap & GPU
+    fireEvent.click(screen.getByRole('button', { name: 'RTX 5070 Ti' }));
+    fireEvent.click(screen.getByRole('button', { name: /tight memory cap/ }));
+    expect(screen.getByText(/Zero OOM violations/)).toBeInTheDocument();
+
+    // Who Leads? explorer: toggle single giver & 8 obstacles
+    fireEvent.click(screen.getByRole('button', { name: 'one kind of giver' }));
+    expect(screen.getByText('7%')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '8 obstacles' }));
+    expect(screen.getByText('44 ± 2')).toBeInTheDocument();
+
+    const { container } = render(<ResearchHead />);
+    expect(container.querySelector('title')).toHaveTextContent('Research Notebook');
   });
 });

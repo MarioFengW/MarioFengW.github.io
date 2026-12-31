@@ -12,6 +12,8 @@ describe('commands', () => {
   it('executes navigation, shell, and action commands cleanly', () => {
     const actions = {
       navigateSection: vi.fn(),
+      navigatePage: vi.fn(),
+      openExternal: vi.fn(),
       toggleTheme: vi.fn(() => 'light'),
       toggleAscii: vi.fn(() => true),
       copyEmail: vi.fn(),
@@ -21,6 +23,10 @@ describe('commands', () => {
     expect(runCommand('', actions).output).toEqual([]);
     expect(runCommand('projects', actions)).toMatchObject({ close: true });
     expect(actions.navigateSection).toHaveBeenCalledWith('#projects');
+    expect(runCommand('research', actions)).toMatchObject({ close: true });
+    expect(actions.navigatePage).toHaveBeenCalledWith('/research/');
+    expect(runCommand('llms', actions)).toMatchObject({ close: true });
+    expect(actions.openExternal).toHaveBeenCalledWith('/llms.txt');
 
     expect(runCommand('theme', actions).output[0]).toContain('light');
     expect(runCommand('ascii', actions).output[0]).toContain('paused');

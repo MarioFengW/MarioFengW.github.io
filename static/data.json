@@ -1,0 +1,99 @@
+{
+  "name": "Mario Feng Wu",
+  "role": "Computer Science student & AI/ML engineer",
+  "location": "Guadalajara, Mexico",
+  "email": "mario.fengw@gmail.com",
+  "url": "https://mariofengw.github.io/",
+  "researchUrl": "https://mariofengw.github.io/research/",
+  "resumeUrl": "https://mariofengw.github.io/Mario_Feng_Wu_Resume.pdf",
+  "github": "https://github.com/MarioFengW",
+  "linkedin": "https://www.linkedin.com/in/mariofengwu/",
+  "status": "Open to internships & research collaborations",
+  "education": [
+    {
+      "institution": "Tecnológico de Monterrey (ITESM)",
+      "degree": "B.S. in Computer Science and Technology",
+      "period": "Aug 2023 - Jun 2027",
+      "gpa": "97/100"
+    },
+    {
+      "institution": "National Taiwan University (NTU)",
+      "program": "Exchange Program — College of EECS (CSIE)",
+      "period": "Aug 2026 - Dec 2026",
+      "courses": ["Parallel Programming (PP)", "Robot Perception & Learning (RPL)", "Software-Defined Vehicles (MSDV)", "AI & Intelligent Medicine (AIIM)", "Machine Learning (EE5184)"]
+    }
+  ],
+  "research": [
+    {
+      "id": "copy-or-keep",
+      "title": "Copy or Keep? Cost-Aware KV-Cache Compaction Across Commodity GPUs",
+      "venue": "NTU Parallel Programming MiniConf 2026 (Paper 35)",
+      "status": "paper",
+      "repo": "https://github.com/squarejellyfish/pp-final",
+      "metrics": {
+        "compactVsMaskedH64_RTX4090": "1.66-3.73x faster",
+        "compactVsMaskedH64_RTX5070Ti": "1.79-3.79x faster",
+        "compactVsMaskedH64_RTX3090": "1.18-3.70x faster",
+        "keepIndexedH1_RTX4090": "0.43x of Compact",
+        "controllerLatencyMs": 0.47,
+        "strongScaling2x3090": "94.4% (Compact), 98.1% (Masked)"
+      }
+    },
+    {
+      "id": "who-leads",
+      "title": "Who Leads? Zero-Shot Two-Robot Coordination & Bimanual Handover",
+      "venue": "NTU CSIE — Robot Perception & Learning (Fall 2026)",
+      "status": "settled",
+      "repo": "https://github.com/MarioFengW/who-leads",
+      "metrics": {
+        "handoverWaiting": "7% -> 95% (900 trials)",
+        "handoverApproaching": "31% -> 91% (900 trials)",
+        "zeroShotCarrying1Obs": "83% (A x B)",
+        "arenaTrips": 107520
+      }
+    },
+    {
+      "id": "multiview-iot",
+      "title": "MultiView Stacking for IoT Intrusion Detection",
+      "venue": "Tecnológico de Monterrey — Next-Gen Scientist (Jan 2026 - Ongoing)",
+      "status": "manuscript",
+      "metrics": {
+        "dataset": "CIC IoT-DIAD 2024 (27.8M+ flows)",
+        "f1Macro": "82.56% vs 80.79% baseline (+1.77 pp)",
+        "accuracy": "90.18%",
+        "pairedPartitionsWon": "20/20"
+      }
+    },
+    {
+      "id": "aiim-nafld",
+      "title": "Predicting First NAFLD Detection at Next Checkup",
+      "venue": "NTU CSIE — Artificial Intelligence & Intelligent Medicine (Fall 2026)",
+      "status": "nda",
+      "metrics": {
+        "note": "Longitudinal clinical cohort under NDA; leakage-guarded patient-disjoint & temporal splits, prior pollution lags (k=1..5), paired bootstrap calibration."
+      }
+    },
+    {
+      "id": "tomato-mask-rcnn",
+      "title": "Real-Time Defect Detection in Fresh Tomatoes Using Mask R-CNN",
+      "venue": "Tecnológico de Monterrey — Dr. Saul Cuen Rochin (Sep - Nov 2024)",
+      "status": "settled",
+      "metrics": {
+        "detectionRate": "90%",
+        "imagesAnnotated": "250+"
+      }
+    }
+  ],
+  "projects": [
+    { "title": "Copy or Keep?", "period": "Aug 2026 - Dec 2026", "link": "https://github.com/squarejellyfish/pp-final" },
+    { "title": "Who Leads?", "period": "Aug 2026 - Dec 2026", "link": "https://github.com/MarioFengW/who-leads" },
+    { "title": "ForgeTask", "period": "Feb 2026 - Jun 2026", "link": "https://github.com/JRV-XVI/oci-chatbot" },
+    { "title": "Hack2Dawn", "period": "Feb 2026 - May 2026", "link": "https://hack.pawnguard.org" },
+    { "title": "In & Out", "period": "Aug 2025 - Dec 2025", "link": "https://github.com/JRV-XVI/in-and-out" },
+    { "title": "Connect the Schools", "period": "Feb 2025 - Jun 2025", "link": "https://github.com/JRV-XVI/connect-the-schools" },
+    { "title": "AutoSDV (MSDV)", "period": "Aug 2026 - Dec 2026", "link": "https://github.com/MarioFengW/AutoSDV" },
+    { "title": "Route Planning & Emergency Voronoi", "period": "2025", "link": "https://github.com/MarioFengW/route-planning" },
+    { "title": "Data Structures & Algorithms (C++)", "period": "2024", "link": "https://github.com/MarioFengW/data-structures-algorithms" },
+    { "title": "Submerged Territories", "period": "2025", "link": "https://github.com/MarioFengW/submerged-territories" }
+  ]
+}
