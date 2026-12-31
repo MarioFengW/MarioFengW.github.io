@@ -15,6 +15,7 @@ export const facts = [
   { key: 'based_in', value: 'Guadalajara, MX' },
   { key: 'exchange', value: 'NTU, Taipei · fall 2026' },
   { key: 'focus', value: 'AI/ML · full-stack · cloud' },
+  { key: 'now', value: 'preparing MultiView IoT journal paper · open to AI/ML & cloud internships' },
   { key: 'offline', value: 'gaming · reading · music' },
 ];
 
@@ -115,9 +116,9 @@ export const projects = [
     description: 'AI-powered project management platform with a RAG reporting pipeline, deployed on OCI with automated CI/CD and end-to-end testing.',
     stack: ['React', 'Java', 'OCI', 'Docker'],
     link: 'https://github.com/JRV-XVI/oci-chatbot',
-    shape: 'documents funnelled into answers',
+    shape: 'kanban cards & AI reports',
     diagram: [
-      '[ react ] --> [ java api ] --> [ rag reports ]',
+      '[ tasks ] --> [ java api ] --> [ AI reports ]',
       '                   ^',
       '                   |',
       '            [ oci + ci/cd ]',
@@ -131,10 +132,10 @@ export const projects = [
     description: 'Digital transformation platform for Banco de Alimentos Jalisco, coordinating donors, drivers and admins with real-time state tracking and vehicle matching.',
     stack: ['React Native', 'TypeScript', 'Supabase'],
     link: 'https://github.com/JRV-XVI/in-and-out',
-    shape: 'one hub, routes fanning out',
+    shape: 'food-bank routes in motion',
     diagram: [
       'donors  --+',
-      'drivers --+--> [ live state ] --> vehicle match',
+      'drivers --+--> [ live tracking ] --> delivery',
       'admins  --+',
     ],
   },
@@ -147,10 +148,10 @@ export const projects = [
     description: 'Educational support platform connecting 3,000+ schools with partners through similarity-based needs matching.',
     stack: ['React', 'Node.js', 'PostgreSQL'],
     link: 'https://github.com/JRV-XVI/connect-the-schools',
-    shape: 'schools matched to partners',
+    shape: 'bridging 3,000+ schools',
     diagram: [
-      'schools <--> [ similarity ] <--> partners',
-      ' needs        match score        support',
+      'schools <--> [ smart match ] <--> partners',
+      ' needs        similarity         support',
     ],
   },
   {
@@ -161,7 +162,7 @@ export const projects = [
     description: "Built the website for PawnGuard's Capture The Flag competition, where players solve web exploitation, reverse engineering and cryptography challenges.",
     stack: ['React', 'Next.js', 'TailwindCSS', 'TypeScript'],
     link: 'https://hack.pawnguard.org',
-    shape: 'flag captured',
+    shape: 'capture the flag',
     diagram: [
       '[ web · rev · crypto ] --> [ solve ]',
       '                               |',

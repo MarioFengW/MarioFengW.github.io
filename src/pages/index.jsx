@@ -5,10 +5,12 @@ import About from '../components/About';
 import Expertise from '../components/Expertise';
 import Experience from '../components/Experience';
 import Projects from '../components/Projects';
+import NotesPreview from '../components/NotesPreview';
 import Footer from '../components/Footer';
 import PageTransition from '../components/PageTransition';
 import BootScreen from '../components/BootScreen';
 import PageNebula from '../components/PageNebula';
+import CommandPalette from '../components/CommandPalette';
 
 export default function HomePage() {
   return (
@@ -25,9 +27,11 @@ export default function HomePage() {
           <Expertise />
           <Experience />
           <Projects />
+          <NotesPreview />
           <Footer />
         </div>
       </main>
+      <CommandPalette />
       <BootScreen />
     </>
   );

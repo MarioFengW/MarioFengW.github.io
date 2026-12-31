@@ -2,8 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import ScrollMeter from './ScrollMeter';
 import ThemeToggle from './ThemeToggle';
 import MotionToggle from './MotionToggle';
+import { openCommandPalette } from './CommandPalette';
 
-export const navItems = ['about', 'expertise', 'experience', 'projects', 'contact'];
+export const navItems = ['about', 'expertise', 'experience', 'projects', 'notes', 'contact'];
 
 /**
  * Tracks which section is in the reading zone (a band just under the header).
@@ -50,10 +51,11 @@ export function useActiveSection(ids) {
   return active;
 }
 
-export default function Header() {
+export default function Header({ subpage = false }) {
   const [open, setOpen] = useState(false);
   const active = useActiveSection(navItems);
   const headerRef = useRef(null);
+  const prefix = subpage ? '/' : '';
 
   useEffect(() => {
     if (!open) return undefined;
@@ -76,13 +78,22 @@ export default function Header() {
   return (
     <header className="site-nav" ref={headerRef}>
       <div className="nav-inner">
-        <a className="nav-mark" href="#top">
+        <a className="nav-mark" href={subpage ? '/' : '#top'} data-no-transition={subpage ? '' : undefined}>
           <span className="nav-prompt" aria-hidden="true">~/</span>mario-feng-wu
           <span className="caret" aria-hidden="true">_</span>
         </a>
         <ScrollMeter />
         <MotionToggle />
         <ThemeToggle />
+        <button
+          type="button"
+          className="palette-trigger"
+          aria-label="Open command palette"
+          title="Command palette (/ or Cmd+K)"
+          onClick={openCommandPalette}
+        >
+          <span aria-hidden="true">[ / ]</span>
+        </button>
         <button
           type="button"
           className="nav-toggle"
@@ -97,9 +108,10 @@ export default function Header() {
             {navItems.map((item, index) => (
               <li key={item} style={{ '--i': index }}>
                 <a
-                  href={`#${item}`}
+                  href={`${prefix}#${item}`}
+                  data-no-transition={subpage ? '' : undefined}
                   onClick={() => setOpen(false)}
-                  aria-current={active === item ? 'location' : undefined}
+                  aria-current={!subpage && active === item ? 'location' : undefined}
                 >
                   <span className="link-label">{item}</span>
                 </a>

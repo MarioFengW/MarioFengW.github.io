@@ -70,7 +70,14 @@ CI runs `npm test` before every deploy.
   screen readers always get the real text.
 - **Contact** (`Footer.jsx`, `src/lib/compose.js`, `src/lib/routes.js`): terminal `mail mario`
   composer that builds a pre-filled `mailto:` link with a 1-click `[ copy email ]` fallback, paired
-  with an interactive ASCII wiring diagram for GitHub, LinkedIn, Discord and resume.
+  with an interactive ASCII wiring diagram for GitHub, LinkedIn, Discord and resume, plus a static
+  terminal business card (`static/card.txt`, runnable via `curl -s https://mariofengw.github.io/card.txt`).
+- **Command Palette (`CommandPalette.jsx`, `src/lib/commands.js`):** press `/` or `⌘K`/`Ctrl+K` (or
+  click `[ / ]` in the header) to open a lightweight terminal shell with commands like `ls projects`,
+  `cat multiview`, `whoami`, `card`, `theme`, `ascii`, `copy`, `resume`, `notes`, and `multiview`.
+- **Interactive MultiView IoT Lab & Notes (`/research/multiview`, `/notes`):** an interactive 4-view
+  ablation explorer for the CIC IoT-DIAD 2024 MultiView Stacking research (`src/lib/multiview.js`)
+  plus concise technical notes (`src/data/notes.js`) surfaced from `NotesPreview.jsx` and `About.jsx`.
 - **Fonts & metadata:** JetBrains Mono (self-hosted via `@fontsource`, no Google Fonts request) for
   body copy, Pixelta (`src/assets/fonts`) for display headings only (keep display headings free of
   apostrophes and `"$\^{|}~`), and a static `static/og-image.png` social preview card.

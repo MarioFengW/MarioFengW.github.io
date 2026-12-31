@@ -231,8 +231,12 @@ export function weatherGas(type) {
 
 // --------------------------------------------------------------- projects
 // Project cards sit on the left (~58% of the column) on desktop, leaving the
-// right-hand stage (u = 0.57..0.96, v = 0.16..0.84) open so every project's
-// ASCII scene reads whole instead of hiding behind opaque cards.
+// right-hand stage (u = 0.57..0.96, v = 0.16..0.84) open for unmistakable,
+// iconic ASCII illustrations recognizable even to a non-technical visitor:
+//   1. ForgeTask           -> 3-column Kanban board + AI spark
+//   2. In & Out            -> moving food-bank delivery truck on highway
+//   3. Connect the Schools -> schoolhouse bridged to partner tower
+//   4. Hack2Dawn           -> waving CTF flag planted on a hilltop
 
 function segmentDistance2(dx, dy, vx, vy) {
   const k = Math.max(0, Math.min(1, (dx * vx + dy * vy) / (vx * vx + vy * vy)));
@@ -241,138 +245,273 @@ function segmentDistance2(dx, dy, vx, vy) {
   return { d2: px * px + py * py, k };
 }
 
-/** ForgeTask (RAG reporting): scattered documents funnel into retrieval, out come clean lines. */
+/** ForgeTask: a 3-column Kanban board with active cards advancing + glowing AI spark. */
 export function retrieval(cols, rows, t) {
-  const s0 = cols * 0.57;
-  const s1 = cols * 0.96;
-  const span = Math.max(1, s1 - s0);
-  const midY = rows * 0.5;
+  const x0 = cols * 0.59;
+  const x1 = cols * 0.94;
+  const y0 = rows * 0.24;
+  const y1 = rows * 0.78;
+  const w = x1 - x0;
+  const h = y1 - y0;
+  const headerY = y0 + h * 0.18;
+  const col1 = x0 + w / 3;
+  const col2 = x0 + (w * 2) / 3;
+  const activeCol = Math.floor(t * 0.9) % 3;
+  const sparkX = x1 - w * 0.08;
+  const sparkY = y0 - h * 0.13;
+
+  // Card layout per column: [colIndex, yFracTop, yFracBottom]
+  const cards = [
+    [0, 0.27, 0.43], [0, 0.5, 0.66], [0, 0.73, 0.88],
+    [1, 0.27, 0.45], [1, 0.53, 0.71],
+    [2, 0.27, 0.42], [2, 0.49, 0.64], [2, 0.71, 0.86],
+  ];
+
   return (x, y) => {
-    const u = (x - s0) / span;
-    if (u < -0.04 || u > 1.04) return 0.05;
-    let m = 0.06;
+    let m = 0.05;
 
-    // Left of stage: document clusters drifting inward toward the funnel throat.
-    if (u >= 0 && u < 0.44) {
-      const seed = (Math.floor(x / 3) * 31 + Math.floor((y + t * 1.8) / 2) * 17) % 9;
-      const halfOpen = rows * (0.34 - 0.25 * smooth(0.08, 0.44, u));
-      const distY = Math.abs(y - midY);
-      if (seed === 0 && distY < halfOpen) {
-        m = Math.max(m, 1.35 * (0.75 + 0.25 * smooth(0, 0.4, u)));
+    // 4-point AI spark pulsing above the Done column.
+    const sdx = Math.abs(x - sparkX);
+    const sdy = Math.abs(y - sparkY) * 2;
+    const sparkPulse = 0.85 + 0.2 * Math.sin(t * 4.5);
+    if (sdx + sdy < 3.6) {
+      const star = Math.min(sdx, sdy) < 0.9 ? 1.55 : 0.9;
+      m = Math.max(m, star * sparkPulse * (1 - (sdx + sdy) / 5));
+    }
+
+    // Crisp outer Kanban frame, header divider, and 2 vertical column dividers.
+    const inBox = x >= x0 - 0.8 && x <= x1 + 0.8 && y >= y0 - 0.6 && y <= y1 + 0.6;
+    if (inBox) {
+      const onOuter =
+        Math.abs(x - x0) < 0.85 || Math.abs(x - x1) < 0.85 ||
+        Math.abs(y - y0) < 0.65 || Math.abs(y - y1) < 0.65;
+      const onHeader = Math.abs(y - headerY) < 0.55 && x >= x0 && x <= x1;
+      const onDivider = (Math.abs(x - col1) < 0.7 || Math.abs(x - col2) < 0.7) && y >= y0 && y <= y1;
+      if (onOuter) m = Math.max(m, 1.38);
+      else if (onHeader || onDivider) m = Math.max(m, 1.05);
+
+      // Header dots (3 little column title pills).
+      if (y > y0 + 0.5 && y < headerY - 0.4) {
+        for (let c = 0; c < 3; c++) {
+          const cx = x0 + ((c + 0.5) * w) / 3;
+          if (Math.abs(x - cx) < w * 0.09) m = Math.max(m, c === activeCol ? 1.55 : 1.0);
+        }
       }
-      // Subtle converging funnel walls so the squeeze silhouette is unmistakable.
-      const wallDist = Math.abs(distY - halfOpen);
-      m = Math.max(m, 1.25 * gauss(wallDist * wallDist, 0.85) * smooth(0.05, 0.18, u));
-    }
 
-    // Center throat: glowing retrieval core where chunks compress into context.
-    if (u >= 0.36 && u <= 0.62) {
-      const cx = s0 + span * 0.49;
-      const dx = x - cx;
-      const dy = (y - midY) * 2;
-      const pulse = 0.85 + 0.15 * Math.sin(t * 4);
-      m = Math.max(m, 1.65 * pulse * gauss(dx * dx + dy * dy, Math.max(2.2, span * 0.07)));
-    }
-
-    // Right of stage: three structured report lanes streaming out cleanly.
-    if (u > 0.5) {
-      const fadeIn = smooth(0.5, 0.58, u);
-      [0.34, 0.5, 0.66].forEach((lane, i) => {
-        const d = y - lane * rows;
-        const packet = 0.7 + 0.3 * Math.sin(x * 0.38 - t * 5.5 + i * 1.4);
-        m = Math.max(m, 1.45 * fadeIn * gauss(d * d, 0.95) * packet);
-      });
+      // Kanban task cards inside the 3 columns.
+      for (let i = 0; i < cards.length; i++) {
+        const [c, ft, fb] = cards[i];
+        const cx0 = x0 + (c * w) / 3 + w * 0.055;
+        const cx1 = x0 + ((c + 1) * w) / 3 - w * 0.055;
+        const cy0 = y0 + ft * h;
+        const cy1 = y0 + fb * h;
+        if (x >= cx0 && x <= cx1 && y >= cy0 && y <= cy1) {
+          const isFocus = c === activeCol && i === (c === 0 ? 1 : c === 1 ? 3 : 5);
+          const pulse = isFocus ? 1.55 + 0.15 * Math.sin(t * 6) : 1.05;
+          m = Math.max(m, pulse);
+        }
+      }
     }
     return m;
   };
 }
 
-/** In & Out (food-bank logistics): donors, drivers and admins meet at a hub; routes fan out. */
+/** In & Out (food-bank logistics): a side-profile delivery truck cruising a dashed road. */
 export function hub(cols, rows, t) {
-  const cx = cols * 0.76;
-  const cy = rows * 0.5;
-  const rawEnds = [
-    [0.59, 0.24], [0.58, 0.5], [0.59, 0.76],
-    [0.94, 0.18], [0.95, 0.4], [0.95, 0.6], [0.94, 0.82],
-  ];
-  const ends = rawEnds.map(([fx, fy], i) => {
-    const ex = fx * cols;
-    const ey = fy * rows;
-    return { ex, ey, vx: ex - cx, vy: (ey - cy) * 2, incoming: i < 3 };
-  });
+  const bob = Math.sin(t * 6) * 0.22;
+  const cargoL = cols * 0.6;
+  const cargoR = cols * 0.79;
+  const cabR = cols * 0.9;
+  const cargoTop = rows * 0.34 + bob;
+  const cabTop = rows * 0.46 + bob;
+  const chassisY = rows * 0.65 + bob;
+  const wheelY = rows * 0.68;
+  const w1x = cols * 0.67;
+  const w2x = cols * 0.845;
+  const wheelR = Math.max(2.1, Math.min(cols * 0.036, rows * 0.11));
+  const roadY = wheelY + wheelR * 0.55 + 0.8;
+
   return (x, y) => {
-    const dx = x - cx;
-    const dy = (y - cy) * 2;
-    const r = Math.hypot(dx, dy);
-    // Pulsing central hub core + outer ring.
-    const core = 1.7 * gauss(r * r, 2.8);
-    const ring = 1.2 * gauss((r - 5.2) * (r - 5.2), 0.9) * (0.75 + 0.25 * Math.sin(t * 3));
-    let m = 0.06 + Math.max(core, ring);
+    let m = 0.05;
 
-    ends.forEach(({ ex, ey, vx, vy, incoming }, i) => {
-      const { d2, k } = segmentDistance2(dx, dy, vx, vy);
-      // Incoming spokes pulse toward the hub; outgoing routes fan away from it.
-      const dir = incoming ? -1 : 1;
-      const flow = 0.62 + 0.38 * Math.sin(k * 12 - dir * t * 5.2 + i);
-      m = Math.max(m, 1.35 * gauss(d2, 1.05) * flow);
+    // Animated dashed road streaming leftward under the truck.
+    if (Math.abs(y - roadY) < 0.6 && x >= cols * 0.56 && x <= cols * 0.97) {
+      const dash = (((x + t * 14) % 7) + 7) % 7;
+      if (dash < 4) m = Math.max(m, 1.15);
+    }
 
-      const edx = x - ex;
-      const edy = (y - ey) * 2;
-      m = Math.max(m, 1.5 * gauss(edx * edx + edy * edy, 1.7));
+    // Motion wind streaks trailing behind the cargo box.
+    if (x >= cols * 0.55 && x < cargoL - 1.2) {
+      [0.41, 0.52, 0.6].forEach((fy, idx) => {
+        const sy = rows * fy + bob;
+        const drift = (((x + t * 16 + idx * 4) % 9) + 9) % 9;
+        if (Math.abs(y - sy) < 0.5 && drift < 4.5) m = Math.max(m, 0.95);
+      });
+    }
+
+    // Headlight cone shining ahead of the cab.
+    if (x > cabR && x <= cols * 0.97) {
+      const beamY = rows * 0.58 + bob;
+      const spread = 0.8 + (x - cabR) * 0.22;
+      if (Math.abs(y - beamY) < spread) {
+        const fade = 1 - (x - cabR) / Math.max(1, cols * 0.97 - cabR);
+        m = Math.max(m, 0.55 + 0.8 * fade);
+      }
+    }
+
+    // Cargo trailer body with a clean hollow '+' / food-aid cross emblem inside.
+    if (x >= cargoL && x <= cargoR && y >= cargoTop && y <= chassisY) {
+      const cx = (cargoL + cargoR) * 0.5;
+      const cy = (cargoTop + chassisY) * 0.5;
+      const inPlus = (Math.abs(x - cx) < 1.3 && Math.abs(y - cy) < rows * 0.085) ||
+        (Math.abs(x - cx) < cols * 0.038 && Math.abs(y - cy) < 0.75);
+      const border = x < cargoL + 1.1 || x > cargoR - 1.1 || y < cargoTop + 0.7 || y > chassisY - 0.7;
+      if (inPlus) m = Math.max(m, 1.6);
+      else if (border) m = Math.max(m, 1.35);
+      else m = Math.max(m, 0.72);
+    }
+
+    // Front cab with slanted windshield edge & hollow window cutout.
+    if (x > cargoR + 0.3 && x <= cabR && y >= cabTop && y <= chassisY) {
+      const slope = (y - cabTop) / Math.max(1, chassisY - cabTop);
+      const frontEdge = cols * (0.865 + 0.035 * Math.min(1, slope * 1.5));
+      if (x <= frontEdge) {
+        const inWindow = x >= cols * 0.815 && x <= frontEdge - 1.1 && y >= cabTop + 0.9 && y <= cabTop + (chassisY - cabTop) * 0.48;
+        m = Math.max(m, inWindow ? 0.08 : 1.32);
+      }
+    }
+
+    // Two circular wheels (solid rubber tire, hollow hubcap).
+    [w1x, w2x].forEach((wx) => {
+      const d = Math.hypot(x - wx, (y - wheelY) * 2);
+      if (d <= wheelR + 0.6) {
+        if (d < wheelR * 0.42) m = 0.1;
+        else m = Math.max(m, 1.55);
+      }
     });
+
     return m;
   };
 }
 
 export const PAIRS = [2, 0, 4, 1, 3];
 
-/** Connect the Schools (needs matching): schools left, partners right, matched one by one. */
+/** Connect the Schools: a schoolhouse on the left bridged by light arcs to a partner building. */
 export function matching(cols, rows, t) {
-  const n = PAIRS.length;
-  const lit = Math.floor(t * 0.85) % (n + 1);
-  const at = (fx, i) => ({ x: cols * fx, y: rows * (0.18 + ((i + 0.5) / n) * 0.64) });
+  const groundY = rows * 0.76;
+  // Schoolhouse (left of right stage)
+  const schL = cols * 0.59;
+  const schR = cols * 0.71;
+  const schMid = (schL + schR) * 0.5;
+  const roofPeak = rows * 0.34;
+  const roofBase = rows * 0.49;
+
+  // Partner building (right of right stage)
+  const parL = cols * 0.84;
+  const parR = cols * 0.95;
+  const parTop = rows * 0.32;
+
+  // Bridge endpoints
+  const bStart = schR;
+  const bEnd = parL;
+  const bSpan = Math.max(1, bEnd - bStart);
+
   return (x, y) => {
-    let m = 0.06;
-    for (let i = 0; i < n; i++) {
-      const school = at(0.61, i);
-      const partner = at(0.92, i);
-      [school, partner].forEach((p) => {
-        const dx = x - p.x;
-        const dy = (y - p.y) * 2;
-        m = Math.max(m, 1.55 * gauss(dx * dx + dy * dy, 1.8));
-      });
-      if (i < lit) {
-        const target = at(0.92, PAIRS[i]);
-        const { d2, k } = segmentDistance2(x - school.x, (y - school.y) * 2, target.x - school.x, (target.y - school.y) * 2);
-        const pulse = 0.72 + 0.28 * Math.sin(k * 10 - t * 4.5 + i);
-        m = Math.max(m, 1.35 * gauss(d2, 0.85) * pulse);
+    let m = 0.05;
+
+    // Ground line connecting both buildings.
+    if (Math.abs(y - groundY) < 0.6 && x >= cols * 0.57 && x <= cols * 0.96) {
+      m = Math.max(m, 1.0);
+    }
+
+    // Schoolhouse bell spire + triangular pitched roof.
+    if (Math.abs(x - schMid) < 0.7 && y >= roofPeak - rows * 0.07 && y <= roofPeak) {
+      m = Math.max(m, 1.45);
+    }
+    if (y >= roofPeak && y <= roofBase) {
+      const f = (y - roofPeak) / Math.max(1, roofBase - roofPeak);
+      const halfW = (schR - schL) * 0.58 * f;
+      if (Math.abs(x - schMid) <= halfW) {
+        const edge = Math.abs(Math.abs(x - schMid) - halfW) < 1.1 || Math.abs(y - roofBase) < 0.6;
+        m = Math.max(m, edge ? 1.45 : 1.05);
       }
     }
+
+    // Schoolhouse walls, central doorway cutout, and 2 windows.
+    if (x >= schL && x <= schR && y > roofBase && y <= groundY) {
+      const inDoor = Math.abs(x - schMid) < (schR - schL) * 0.16 && y >= groundY - rows * 0.11;
+      const inWinL = Math.abs(x - (schL + (schR - schL) * 0.24)) < 1.2 && Math.abs(y - (roofBase + rows * 0.08)) < 1.1;
+      const inWinR = Math.abs(x - (schR - (schR - schL) * 0.24)) < 1.2 && Math.abs(y - (roofBase + rows * 0.08)) < 1.1;
+      if (inDoor) m = 0.08;
+      else if (inWinL || inWinR) m = Math.max(m, 1.55);
+      else m = Math.max(m, 1.18);
+    }
+
+    // Partner building tower with 2x3 lit window grid.
+    if (x >= parL && x <= parR && y >= parTop && y <= groundY) {
+      const bw = parR - parL;
+      const bh = groundY - parTop;
+      const lx = (x - parL) / bw;
+      const ly = (y - parTop) / bh;
+      const winCol = (lx > 0.18 && lx < 0.42) || (lx > 0.58 && lx < 0.82);
+      const winRow = (ly > 0.14 && ly < 0.28) || (ly > 0.38 && ly < 0.52) || (ly > 0.62 && ly < 0.76);
+      const border = x < parL + 1.1 || x > parR - 1.1 || y < parTop + 0.7;
+      if (winCol && winRow) m = Math.max(m, 1.58);
+      else if (border) m = Math.max(m, 1.32);
+      else m = Math.max(m, 0.78);
+    }
+
+    // Two glowing bidirectional light arches bridging school <-> partner.
+    if (x >= bStart - 0.5 && x <= bEnd + 0.5) {
+      const u = (x - bStart) / bSpan;
+      const arch1 = rows * 0.56 - Math.sin(u * Math.PI) * rows * 0.14;
+      const arch2 = rows * 0.64 - Math.sin(u * Math.PI) * rows * 0.08;
+      const d1 = y - arch1;
+      const d2 = y - arch2;
+      const fwd = 0.68 + 0.38 * Math.sin(u * 10 - t * 5.2);
+      const back = 0.68 + 0.38 * Math.sin(u * 10 + t * 5.2);
+      m = Math.max(m, 1.48 * gauss(d1 * d1, 0.8) * fwd);
+      m = Math.max(m, 1.32 * gauss(d2 * d2, 0.8) * back);
+    }
+
     return m;
   };
 }
 
-/** Hack2Dawn (Capture The Flag): a CTF pennant waving on its pole in the right stage. */
+/** Hack2Dawn (Capture The Flag): a waving CTF pennant planted on a curved hilltop. */
 export function flag(cols, rows, t) {
   const pole = cols * 0.64;
   const top = rows * 0.2;
-  const base = rows * 0.82;
+  const base = rows * 0.78;
   const w = cols * 0.29;
   const h = rows * 0.3;
   return (x, y) => {
-    // Grounded pole base + vertical mast + finial tip.
-    if (Math.abs(y - base) < 0.75 && Math.abs(x - pole) < cols * 0.055) return 1.2;
-    if (Math.abs(x - pole) < 0.85 && y >= top - 0.6 && y <= base) return 1.45;
+    let m = 0.05;
+    // Curved hilltop mound grounding the flagpole (strictly inside right stage).
+    const hillDx = (x - pole) / (cols * 0.08);
+    if (Math.abs(hillDx) <= 1) {
+      const hillTop = base - (1 - hillDx * hillDx) * rows * 0.06;
+      if (y >= hillTop && y <= base + rows * 0.05) {
+        m = Math.max(m, Math.abs(y - hillTop) < 0.8 ? 1.35 : 0.85);
+      }
+    }
+    // Vertical mast + bright finial tip.
+    if (Math.abs(x - pole) < 0.85 && y >= top - 0.6 && y <= base) {
+      m = Math.max(m, y < top + 0.8 ? 1.65 : 1.42);
+    }
     const u = (x - pole) / w;
-    if (u < 0 || u > 1) return 0.06;
-    const wave = Math.sin(u * 5.2 - t * 4.2) * rows * 0.045 * u;
-    const v = (y - top - wave) / h;
-    if (v < 0 || v > 1) return 0.06;
-    // Swallowtail CTF notch on the trailing edge.
-    const notch = 1 - 0.18 * (1 - Math.abs(v - 0.5) * 2);
-    if (u > notch) return 0.06;
-    const stripe = Math.abs(v - 0.5) < 0.14 ? 0.25 : 0;
-    return 1.15 + stripe + 0.3 * Math.sin(u * 9 - t * 4.2);
+    if (u >= 0 && u <= 1) {
+      const wave = Math.sin(u * 5.2 - t * 4.2) * rows * 0.045 * u;
+      const v = (y - top - wave) / h;
+      if (v >= 0 && v <= 1) {
+        const notch = 1 - 0.18 * (1 - Math.abs(v - 0.5) * 2);
+        if (u <= notch) {
+          const stripe = Math.abs(v - 0.5) < 0.14 ? 0.28 : 0;
+          m = Math.max(m, 1.15 + stripe + 0.3 * Math.sin(u * 9 - t * 4.2));
+        }
+      }
+    }
+    return m;
   };
 }
 
