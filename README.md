@@ -29,46 +29,48 @@ CI runs `npm test` before every deploy.
 
 ## How the ASCII design works
 
-- **Content** lives in `src/data/content.js`. Edit text, projects, experience and links there.
+- **Content** lives in `src/data/content.js`. Edit profile copy, facts, expertise, experience,
+  projects (including per-project roles and inline `AsciiFlow` diagrams) and social links there.
 - **Hero willow** (`src/components/WillowField.jsx`, drawing in `src/lib/willow.js`): a procedural
   ASCII willow swaying in the wind. The 12s loop is computed once at 12fps and replayed from memory;
   under reduced motion it stands still. Dark colours are the "twilight" desktop scheme.
-- **Hero nebula** (`src/components/AsciiField.jsx`, math in `src/lib/nebula.js`): domain-warped
-  fractal noise drawn as four coloured glyph layers (dust, blue, rose, hot core) plus twinkling
-  stars; the pointer swirls and brightens the gas. ~4ms per full-desktop frame at 24fps; pauses
-  offscreen and in background tabs. Shared loop/measure logic lives in `src/hooks/useAsciiLoop.js`.
-- **Boot screen** (`BootScreen.jsx`): a ~0.6s terminal boot log on every load, dissolving in an
-  ASCII wipe; the hero intro starts as it fades. Click/any key skips; skipped under reduced motion;
-  hidden without JS; a CSS fail-safe removes it after 4s if JS never runs.
-- **Weather backdrop** (`WeatherBackdrop.jsx`, scenes in `src/lib/weatherField.js`): the live
-  Guadalajara condition (rain, storm with lightning, snow, clouds, fog, wind, sun rays or stars) fills
-  the whole About section; `WeatherStatus.jsx` shows the reading.
-- **Section dividers** (`SectionDivider.jsx`): scroll-linked ASCII bands between sections that sweep
-  in and out as you scroll past, labelled with the next section. The hero fades out on scroll (CSS
-  scroll-driven animation, progressive enhancement). A `[ pause ascii ]` button in the hero
-  stops/starts the nebula (WCAG 2.2.2); under reduced motion it starts paused but can still be played.
-- **Scroll-linked sections** (`useScrollLinked` hook, maths in `src/lib/scrollMath.js`): the
-  experience timeline's rail fills as you read and lights each milestone it reaches; projects form a
-  sticky stack where each covered card recedes (scale/shade written straight to the element, no React
-  re-render). Both only listen to scroll while on screen.
+- **Single page nebula** (`src/components/PageNebula.jsx`, `src/components/AsciiField.jsx`, shader
+  in `src/lib/asciiShader.js`, noise in `src/lib/nebula.js`, scenes in `src/lib/stages.js`): one
+  fixed ASCII gas canvas behind the whole page with zero seams between sections. As you move across
+  sections, the gas morphs into the active focus (hero sky, live Guadalajara weather, expertise
+  stages, experience roles, and right-stage project scenes). Content opens soft clearings around
+  itself (`src/lib/clearings.js`), and the `[||] ascii` button in the header (`MotionToggle.jsx`)
+  pauses/resumes animation (WCAG 2.2.2).
+- **Boot screen** (`BootScreen.jsx`): a ~0.6s terminal boot log shown once per session
+  (`sessionStorage['boot-seen']`), dissolving in an ASCII wipe. Click/any key skips; skipped under
+  reduced motion; hidden without JS; a CSS fail-safe removes it after 4s if JS never runs.
+- **Live weather** (`About.jsx`, `WeatherStatus.jsx`, `src/lib/weather.js`): fetches current
+  Guadalajara conditions from Open-Meteo (no geolocation prompt, falls back to "weather offline")
+  and drives the `weatherGas` scene in `PageNebula`.
+- **Scroll-linked sections** (`useScrollLinked` hook, maths in `src/lib/scrollMath.js`):
+  - **Expertise** (`Expertise.jsx`): horizontal scrollytelling on desktop with jump tabs and a
+    `NebulaBar` progress readout; native scroll-snap carousel on phones/touch screens.
+  - **Experience** (`Experience.jsx`): left-column timeline whose rail fills as you read and pings
+    each milestone, with accessible CSS grid-rows accordions (`inert` when closed).
+  - **Projects** (`Projects.jsx`): asymmetric desktop layout (cards on the left, full ASCII project
+    scenes unobstructed on the right stage) with per-project `AsciiFlow` architecture diagrams
+    (`src/lib/flow.js`) and one-shot reveal.
 - **Theme switch** (`ThemeToggle.jsx`, `src/lib/theme.js`): dark ("black") and light ("white") token
-  sets. An inline head script applies the saved or OS theme before first paint (no flash); pointer
-  toggles reveal the new theme with a View Transition scanline wipe, keyboard toggles and reduced
-  motion switch instantly.
+  sets. An inline head script (`gatsby-ssr.js`) applies the saved or OS theme before first paint (no
+  flash); pointer toggles reveal the new theme with a View Transition scanline wipe, keyboard
+  toggles and reduced motion switch instantly.
 - **No animation library.** Every effect is CSS, a View Transition, or a small rAF loop; content is
   visible by default (nothing waits on JS to appear). JS timing tokens live in `src/lib/motion-tokens.js`.
-- **Scroll meter** in the header is an ASCII progress bar (`asciiProgress` in `src/lib/ascii.js`).
+- **Scroll meter** in the header is an ASCII progress bar (`ScrollMeter.jsx`, `src/lib/nebulaBar.js`).
 - **Section transitions** (`PageTransition.jsx`): clicking any in-page `#link` plays a diagonal ASCII
   wipe (cover 180ms, jump while covered, reveal 300ms), then moves focus to the section and records
   it in history. Never blocks input, and a second click interrupts it. Keyboard activation and reduced
   motion jump instantly; add `data-no-transition` to a link to opt out (the skip link does).
-- **State transitions:** the nav marks the current section (`aria-current`) with a drawn underline;
-  the mobile menu fades/slides in with staggered items; the weather reading crossfades; the experience
-  accordion opens with a CSS grid-rows transition (closed panels are `inert`); buttons and CTAs have
-  press feedback. Hover effects only apply to fine pointers (`hover: hover`), never on touch.
 - **Headings** decode from random glyphs the first time they scroll into view (`ScrambleText.jsx`);
   screen readers always get the real text.
-- **Weather** (`AsciiWeather.jsx`) shows live conditions for a fixed city (`currentCity` in content)
-  via Open-Meteo. No location permission is requested; it falls back to "weather offline".
-- **Fonts:** JetBrains Mono (self-hosted via `@fontsource`, no Google Fonts request) for everything, Pixelta (`src/assets/fonts`) for display headings only.
-  Pixelta has no apostrophe or `"$\^{|}~` glyphs, so keep display headings free of those characters.
+- **Contact** (`Footer.jsx`, `src/lib/compose.js`, `src/lib/routes.js`): terminal `mail mario`
+  composer that builds a pre-filled `mailto:` link with a 1-click `[ copy email ]` fallback, paired
+  with an interactive ASCII wiring diagram for GitHub, LinkedIn, Discord and resume.
+- **Fonts & metadata:** JetBrains Mono (self-hosted via `@fontsource`, no Google Fonts request) for
+  body copy, Pixelta (`src/assets/fonts`) for display headings only (keep display headings free of
+  apostrophes and `"$\^{|}~`), and a static `static/og-image.png` social preview card.

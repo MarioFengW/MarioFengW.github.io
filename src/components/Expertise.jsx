@@ -9,6 +9,7 @@ import NebulaBar, { paintNebulaBar } from './NebulaBar';
 import SectionHeading from './SectionHeading';
 
 const PIPELINE_LINE = ['data', ...expertise.map((item) => item.node)].map((node) => `[ ${node} ]`).join(' ----> ');
+const PIPELINE_COMPACT = ['data', ...expertise.map((item) => item.node)].map((node) => `[ ${node} ]`).join(' -> ');
 const BAR_WIDTH = 24;
 const COMPACT_QUERY = '(max-width: 860px), (pointer: coarse)';
 
@@ -164,7 +165,7 @@ export default function Expertise() {
       <div className="stage-pin" ref={pinRef} style={{ '--steps': expertise.length }}>
         <div className="stage-viewport">
           <div className="stage-nav" data-clearing="">
-            <AsciiFlow className="stage-pipeline" lines={[PIPELINE_LINE]} />
+            <AsciiFlow className="stage-pipeline" lines={[compact ? PIPELINE_COMPACT : PIPELINE_LINE]} />
             <div className="stage-tabs" role="group" aria-label="Expertise areas">
               {expertise.map((item, index) => (
                 <button

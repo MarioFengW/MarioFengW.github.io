@@ -230,6 +230,9 @@ export function weatherGas(type) {
 }
 
 // --------------------------------------------------------------- projects
+// Project cards sit on the left (~58% of the column) on desktop, leaving the
+// right-hand stage (u = 0.57..0.96, v = 0.16..0.84) open so every project's
+// ASCII scene reads whole instead of hiding behind opaque cards.
 
 function segmentDistance2(dx, dy, vx, vy) {
   const k = Math.max(0, Math.min(1, (dx * vx + dy * vy) / (vx * vx + vy * vy)));
@@ -240,41 +243,82 @@ function segmentDistance2(dx, dy, vx, vy) {
 
 /** ForgeTask (RAG reporting): scattered documents funnel into retrieval, out come clean lines. */
 export function retrieval(cols, rows, t) {
+  const s0 = cols * 0.57;
+  const s1 = cols * 0.96;
+  const span = Math.max(1, s1 - s0);
+  const midY = rows * 0.5;
   return (x, y) => {
-    const u = x / cols;
-    if (u < 0.45) {
-      const seed = (Math.floor(x / 3) * 31 + Math.floor((y + t * 2) / 2) * 17) % 11;
-      const squeeze = 1 - smooth(0.2, 0.45, u) * Math.min(1, Math.abs(y - rows / 2) / (rows * 0.25));
-      return seed === 0 ? 1.3 * squeeze : 0.1; // documents drifting toward the funnel
+    const u = (x - s0) / span;
+    if (u < -0.04 || u > 1.04) return 0.05;
+    let m = 0.06;
+
+    // Left of stage: document clusters drifting inward toward the funnel throat.
+    if (u >= 0 && u < 0.44) {
+      const seed = (Math.floor(x / 3) * 31 + Math.floor((y + t * 1.8) / 2) * 17) % 9;
+      const halfOpen = rows * (0.34 - 0.25 * smooth(0.08, 0.44, u));
+      const distY = Math.abs(y - midY);
+      if (seed === 0 && distY < halfOpen) {
+        m = Math.max(m, 1.35 * (0.75 + 0.25 * smooth(0, 0.4, u)));
+      }
+      // Subtle converging funnel walls so the squeeze silhouette is unmistakable.
+      const wallDist = Math.abs(distY - halfOpen);
+      m = Math.max(m, 1.25 * gauss(wallDist * wallDist, 0.85) * smooth(0.05, 0.18, u));
     }
-    if (u < 0.55) {
-      const d = y - rows / 2;
-      return 0.1 + 1.5 * gauss(d * d, rows * 0.05); // the retrieval neck
+
+    // Center throat: glowing retrieval core where chunks compress into context.
+    if (u >= 0.36 && u <= 0.62) {
+      const cx = s0 + span * 0.49;
+      const dx = x - cx;
+      const dy = (y - midY) * 2;
+      const pulse = 0.85 + 0.15 * Math.sin(t * 4);
+      m = Math.max(m, 1.65 * pulse * gauss(dx * dx + dy * dy, Math.max(2.2, span * 0.07)));
     }
-    let m = 0.08;
-    [0.38, 0.5, 0.62].forEach((lane) => {
-      const d = y - lane * rows;
-      m = Math.max(m, 1.4 * gauss(d * d, 0.9) * (0.75 + 0.25 * Math.sin(x * 0.4 - t * 6)));
-    });
-    return m; // the report
+
+    // Right of stage: three structured report lanes streaming out cleanly.
+    if (u > 0.5) {
+      const fadeIn = smooth(0.5, 0.58, u);
+      [0.34, 0.5, 0.66].forEach((lane, i) => {
+        const d = y - lane * rows;
+        const packet = 0.7 + 0.3 * Math.sin(x * 0.38 - t * 5.5 + i * 1.4);
+        m = Math.max(m, 1.45 * fadeIn * gauss(d * d, 0.95) * packet);
+      });
+    }
+    return m;
   };
 }
 
 /** In & Out (food-bank logistics): donors, drivers and admins meet at a hub; routes fan out. */
 export function hub(cols, rows, t) {
-  const cx = cols * 0.45;
+  const cx = cols * 0.76;
   const cy = rows * 0.5;
-  const ends = [
-    [0.05, 0.2], [0.05, 0.5], [0.05, 0.8],
-    [0.95, 0.1], [0.95, 0.37], [0.95, 0.63], [0.95, 0.9],
-  ].map(([fx, fy]) => ({ vx: fx * cols - cx, vy: (fy * rows - cy) * 2 }));
+  const rawEnds = [
+    [0.59, 0.24], [0.58, 0.5], [0.59, 0.76],
+    [0.94, 0.18], [0.95, 0.4], [0.95, 0.6], [0.94, 0.82],
+  ];
+  const ends = rawEnds.map(([fx, fy], i) => {
+    const ex = fx * cols;
+    const ey = fy * rows;
+    return { ex, ey, vx: ex - cx, vy: (ey - cy) * 2, incoming: i < 3 };
+  });
   return (x, y) => {
     const dx = x - cx;
     const dy = (y - cy) * 2;
-    let m = 0.08 + 1.6 * gauss(dx * dx + dy * dy, 3);
-    ends.forEach(({ vx, vy }) => {
+    const r = Math.hypot(dx, dy);
+    // Pulsing central hub core + outer ring.
+    const core = 1.7 * gauss(r * r, 2.8);
+    const ring = 1.2 * gauss((r - 5.2) * (r - 5.2), 0.9) * (0.75 + 0.25 * Math.sin(t * 3));
+    let m = 0.06 + Math.max(core, ring);
+
+    ends.forEach(({ ex, ey, vx, vy, incoming }, i) => {
       const { d2, k } = segmentDistance2(dx, dy, vx, vy);
-      m = Math.max(m, 1.3 * gauss(d2, 0.9) * (0.6 + 0.4 * Math.sin(k * 14 - t * 5)));
+      // Incoming spokes pulse toward the hub; outgoing routes fan away from it.
+      const dir = incoming ? -1 : 1;
+      const flow = 0.62 + 0.38 * Math.sin(k * 12 - dir * t * 5.2 + i);
+      m = Math.max(m, 1.35 * gauss(d2, 1.05) * flow);
+
+      const edx = x - ex;
+      const edy = (y - ey) * 2;
+      m = Math.max(m, 1.5 * gauss(edx * edx + edy * edy, 1.7));
     });
     return m;
   };
@@ -285,40 +329,50 @@ export const PAIRS = [2, 0, 4, 1, 3];
 /** Connect the Schools (needs matching): schools left, partners right, matched one by one. */
 export function matching(cols, rows, t) {
   const n = PAIRS.length;
-  const lit = Math.floor(t * 0.8) % (n + 1);
-  const at = (fx, i) => ({ x: cols * fx, y: rows * ((i + 0.5) / n) });
+  const lit = Math.floor(t * 0.85) % (n + 1);
+  const at = (fx, i) => ({ x: cols * fx, y: rows * (0.18 + ((i + 0.5) / n) * 0.64) });
   return (x, y) => {
-    let m = 0.08;
+    let m = 0.06;
     for (let i = 0; i < n; i++) {
-      [at(0.18, i), at(0.82, i)].forEach((p) => {
+      const school = at(0.61, i);
+      const partner = at(0.92, i);
+      [school, partner].forEach((p) => {
         const dx = x - p.x;
         const dy = (y - p.y) * 2;
-        m = Math.max(m, 1.5 * gauss(dx * dx + dy * dy, 1.8));
+        m = Math.max(m, 1.55 * gauss(dx * dx + dy * dy, 1.8));
       });
       if (i < lit) {
-        const a = at(0.18, i);
-        const b = at(0.82, PAIRS[i]);
-        const { d2 } = segmentDistance2(x - a.x, (y - a.y) * 2, b.x - a.x, (b.y - a.y) * 2);
-        m = Math.max(m, 1.25 * gauss(d2, 0.7));
+        const target = at(0.92, PAIRS[i]);
+        const { d2, k } = segmentDistance2(x - school.x, (y - school.y) * 2, target.x - school.x, (target.y - school.y) * 2);
+        const pulse = 0.72 + 0.28 * Math.sin(k * 10 - t * 4.5 + i);
+        m = Math.max(m, 1.35 * gauss(d2, 0.85) * pulse);
       }
     }
     return m;
   };
 }
 
-/** Hack2Dawn (Capture The Flag): a flag waving on its pole. */
+/** Hack2Dawn (Capture The Flag): a CTF pennant waving on its pole in the right stage. */
 export function flag(cols, rows, t) {
-  const pole = cols * 0.35;
-  const top = rows * 0.18;
-  const w = cols * 0.32;
-  const h = rows * 0.32;
+  const pole = cols * 0.64;
+  const top = rows * 0.2;
+  const base = rows * 0.82;
+  const w = cols * 0.29;
+  const h = rows * 0.3;
   return (x, y) => {
-    if (Math.abs(x - pole) < 0.8 && y > top && y < rows * 0.9) return 1.3;
+    // Grounded pole base + vertical mast + finial tip.
+    if (Math.abs(y - base) < 0.75 && Math.abs(x - pole) < cols * 0.055) return 1.2;
+    if (Math.abs(x - pole) < 0.85 && y >= top - 0.6 && y <= base) return 1.45;
     const u = (x - pole) / w;
-    if (u < 0 || u > 1) return 0.08;
-    const wave = Math.sin(u * 5 - t * 4) * rows * 0.04 * u;
+    if (u < 0 || u > 1) return 0.06;
+    const wave = Math.sin(u * 5.2 - t * 4.2) * rows * 0.045 * u;
     const v = (y - top - wave) / h;
-    return v >= 0 && v <= 1 ? 1.15 + 0.3 * Math.sin(u * 9 - t * 4) : 0.08;
+    if (v < 0 || v > 1) return 0.06;
+    // Swallowtail CTF notch on the trailing edge.
+    const notch = 1 - 0.18 * (1 - Math.abs(v - 0.5) * 2);
+    if (u > notch) return 0.06;
+    const stripe = Math.abs(v - 0.5) < 0.14 ? 0.25 : 0;
+    return 1.15 + stripe + 0.3 * Math.sin(u * 9 - t * 4.2);
   };
 }
 

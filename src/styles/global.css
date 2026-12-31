@@ -359,17 +359,21 @@ section, .contact { padding: clamp(72px, 10vw, 120px) 0; }
 }
 
 /* ----------------------------------------------------------- projects --- */
-/* Sticky stack: each card pins a little lower than the last; the next card
-   slides over it while JS shrinks and shades the covered one. */
-.project-stack { display: grid; gap: 28px; }
-.project-card { position: sticky; top: calc(var(--nav-h) + 20px + var(--i, 0) * 14px); }
+/* Non-overlapping project cards: on wide screens they sit on the left (~58%)
+   just like Experience, opening the right-hand sky for each project's full
+   ASCII scene in PageNebula without ever covering a previous card's CTA. */
+.project-stack { display: grid; gap: 32px; }
+.project-card { position: static; }
 .project-inner {
   position: relative; overflow: hidden; isolation: isolate;
   display: flex; flex-direction: column;
   padding: clamp(20px, 3vw, 32px);
   background: var(--bg-raised); /* a tone step, no outline */
+  border-left: 2px solid transparent;
   transform-origin: 50% 0;
+  transition: border-color var(--dur-ui) var(--ease);
 }
+.project-card.is-active .project-inner { border-left-color: var(--accent); }
 .project-shade {
   position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: var(--bg); opacity: 0;
@@ -381,7 +385,7 @@ section, .contact { padding: clamp(72px, 10vw, 120px) 0; }
 .project-body {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 24px clamp(24px, 5vw, 64px); align-items: end;
-  padding-top: clamp(28px, 4vw, 44px);
+  padding-top: clamp(24px, 3.5vw, 36px);
 }
 .project-context { color: var(--ink-dim); font-size: var(--fs-xs); }
 .project-title {
@@ -391,12 +395,18 @@ section, .contact { padding: clamp(72px, 10vw, 120px) 0; }
 }
 .project-metric { margin-top: 14px; color: var(--signal); font-weight: 500; font-variant-numeric: tabular-nums; }
 .project-desc { max-width: 54ch; color: var(--ink-dim); font-size: var(--fs-sm); }
+.project-role { margin-top: 12px; color: var(--ink); font-size: var(--fs-xs); max-width: 54ch; }
+.project-role-key { color: var(--accent); }
 .project-cta {
   display: inline-flex; align-items: center; gap: .8ch; min-height: 44px; margin-top: 22px; padding: 0 16px;
   border: 1px solid var(--ink); color: var(--ink); font-size: var(--fs-sm);
   transition: background-color var(--dur-ui) var(--ease), color var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease);
 }
 .project-cta:active { transform: scale(.97); }
+@media (min-width: 1100px) {
+  .project-stack { width: min(60%, 660px); gap: 36px; }
+  .project-body { grid-template-columns: 1fr; gap: 20px; align-items: start; padding-top: 22px; }
+}
 
 /* ------------------------------------------------------------ contact --- */
 .contact { border-bottom: 0; }
@@ -613,10 +623,12 @@ html[data-booted] .boot { display: none; }
 main { position: relative; z-index: 1; }
 .stage-pipeline { margin: -24px 0 32px; }
 .stage-pipeline pre { color: var(--ink-faint); }
-@media (max-width: 560px) { .nebula-hud { display: none; } }
+@media (max-width: 1099px) { .nebula-hud { display: none; } }
 .nebula-hud {
-  position: absolute; left: var(--gutter); bottom: 16px; margin: 0;
-  padding: 6px 10px; background: var(--bg); color: var(--ink-dim); font-size: var(--fs-xs);
+  position: absolute; right: var(--gutter); left: auto; bottom: 16px; margin: 0;
+  padding: 6px 10px; border: 1px solid var(--line);
+  background: var(--nav-bg); color: var(--ink-dim); font-size: var(--fs-xs);
+  max-width: calc(40vw - var(--gutter));
 }
 /* Copy that sits on open gas gets the same quiet panel as the steps. */
 .contact-map { width: fit-content; max-width: 100%; }
@@ -660,6 +672,13 @@ main { position: relative; z-index: 1; }
 .composer-topic:has(input:focus-visible) { outline: 2px solid var(--signal); outline-offset: 3px; }
 .composer-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding-left: calc(9ch + 12px); }
 .composer-note { color: var(--ink-faint); font-size: var(--fs-xs); }
+.composer-copy-btn {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; font-size: var(--fs-xs); color: var(--signal);
+  transition: color var(--dur-ui) var(--ease), transform var(--dur-press) var(--ease);
+}
+.composer-copy-btn:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .composer-copy-btn:hover { color: var(--ink); } }
 .contact-direct {
   display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline;
   width: fit-content; max-width: 100%; margin-top: 18px; font-size: var(--fs-sm);
@@ -777,6 +796,7 @@ main { position: relative; z-index: 1; }
 .ascii-flow::-webkit-scrollbar { display: none; }
 @media (max-width: 560px) {
   .project-main .ascii-flow pre { font-size: clamp(8px, 2.55vw, 12px); }
+  .stage-pipeline pre { font-size: clamp(8.5px, 2.65vw, 12px); }
 }
 
 /* ============================================ pointer and mobile polish === */
@@ -848,7 +868,7 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
     gap: 16px; padding-bottom: 8px; scrollbar-width: none; will-change: auto;
   }
   .stage-steps::-webkit-scrollbar { display: none; }
-  .stage-step { flex: 0 0 88%; scroll-snap-align: start; scroll-snap-stop: always; opacity: .68; transform: none; }
+  .stage-step { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; opacity: .68; transform: none; }
   .stage-step.is-active { opacity: 1; }
 }
 
@@ -884,6 +904,9 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 .hero-content > .hero-proof { max-width: 62ch; }
 @media (max-width: 860px) {
   .hero { flex-direction: column; align-items: stretch; }
-  .willow-field { position: relative; inset: auto; flex: 1 0 clamp(190px, 30svh, 300px); --cell-font: 8px; --cell-line: 10px; }
-  .hero-content { flex: none; padding-top: 20px; }
+  .willow-field { position: relative; inset: auto; flex: 0 0 clamp(148px, 22svh, 220px); --cell-font: 8px; --cell-line: 10px; }
+  .hero-content { flex: none; padding: 16px var(--gutter) 28px; }
+  .hero-role { margin-top: 16px; }
+  .hero-actions { margin-top: 22px; }
+  .hero-status { margin-top: 18px; }
 }

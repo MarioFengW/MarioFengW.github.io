@@ -33,7 +33,9 @@ export function findWires(lines) {
       if (lines[y][x] === '|') {
         const y0 = y;
         while (y + 1 < lines.length && lines[y + 1][x] === '|') y += 1;
-        wires.push({ axis: 'y', x, y0, y1: y, dirs: [1] });
+        const up = y0 > 0 && lines[y0 - 1][x] === '^';
+        const down = (y + 1 < lines.length && lines[y + 1][x] === 'v') || !up;
+        wires.push({ axis: 'y', x, y0, y1: y, dirs: [down && 1, up && -1].filter(Boolean) });
       }
       y += 1;
     }

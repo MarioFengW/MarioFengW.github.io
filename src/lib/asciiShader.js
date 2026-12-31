@@ -207,7 +207,8 @@ export function renderGlyphBuffer(cols, rows, t, pointer, shape, yOffset, outGly
 
       if (grid && m <= 0.001 && lantern < 0.05) {
         const seed = lattice(x * 7 + 3, worldY * 13 + 5);
-        packed = seed > STAR_RATE ? shadeCell(x, y, t, 0, 0, 0.5 + 0.5 * Math.sin(t * (1.5 + seed * 2) + seed * 40), 0, 0, 0) : 0;
+        // Inside clearings keep stars faint (`.` / `:` in STAR_DIM) so bright `*`/`+` glyphs never cut through copy.
+        packed = seed > STAR_RATE ? shadeCell(x, y, t, 0, 0, 0.06 + 0.22 * (0.5 + 0.5 * Math.sin(t * (1.2 + seed * 1.5) + seed * 40)), 0, 0, 0) : 0;
       } else {
         const sample = nebulaSample(x, worldY, t, pWorld, SAMPLE_OCTAVES, m, lantern * 0.24);
         let gradX = 0;

@@ -141,15 +141,15 @@ describe('Contact composer', () => {
     expect(send.getAttribute('href')).toContain('body=Hi');
   });
 
-  it('copies the address and says so', async () => {
+  it('copies the address from both the direct and composer buttons', async () => {
     const { default: Footer } = await import('./Footer');
-    const { fireEvent, screen, findByText } = await import('@testing-library/react');
+    const { fireEvent, screen } = await import('@testing-library/react');
     mockReducedMotion(true);
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     render(<Footer />);
-    fireEvent.click(screen.getByRole('button', { name: /copy/ }));
-    expect(await screen.findByText('[ copied ]')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '[ copy ]' }));
+    expect(await screen.findAllByText('[ copied ]')).toHaveLength(2);
     expect(writeText).toHaveBeenCalledWith('mario.fengw@gmail.com');
   });
 });

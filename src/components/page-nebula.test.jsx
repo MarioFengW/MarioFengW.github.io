@@ -57,14 +57,17 @@ describe('page shapes', () => {
     expect(weatherGas('thunder')(80, 40, 0.05)(3, 3)).toBe(1.2); // the flash
   });
 
-  it('project shapes draw something on and off their form', () => {
-    const peak = (factory) => {
-      const shape = factory(80, 40, 2);
+  it('project shapes place their peaks in the right-hand stage so left cards never cover them', () => {
+    const peakIn = (factory, x0, x1) => {
+      const shape = factory(120, 48, 2.5);
       let max = 0;
-      for (let x = 0; x < 80; x++) for (let y = 0; y < 40; y++) max = Math.max(max, shape(x, y));
+      for (let x = x0; x < x1; x++) for (let y = 0; y < 48; y++) max = Math.max(max, shape(x, y));
       return max;
     };
-    [retrieval, hub, matching, flag].forEach((factory) => expect(peak(factory)).toBeGreaterThan(1));
+    [retrieval, hub, matching, flag].forEach((factory) => {
+      expect(peakIn(factory, 68, 120)).toBeGreaterThan(1.1);
+      expect(peakIn(factory, 0, 56)).toBeLessThan(0.5);
+    });
     expect(PROJECT_SHAPES).toHaveLength(4);
   });
 

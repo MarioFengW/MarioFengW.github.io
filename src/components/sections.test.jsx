@@ -156,6 +156,7 @@ describe('Projects', () => {
       expect(within(card).getByText(`${index + 1}/${projects.length}`)).toBeInTheDocument();
       expect(within(card).getByText(`./${slugify(project.title)}`)).toBeInTheDocument();
       if (project.metric) expect(within(card).getByText(project.metric)).toBeInTheDocument();
+      if (project.role) expect(within(card).getByText(project.role)).toBeInTheDocument();
       const cta = within(card).getByRole('link', { name: new RegExp(`${project.title}: ${ctaLabel(project.link)}`) });
       expect(cta).toHaveAttribute('href', project.link);
       expect(cta).toHaveAttribute('target', '_blank');
@@ -206,6 +207,9 @@ describe('HomePage', () => {
     expect(container.querySelector('meta[name="description"]').getAttribute('content')).toMatch(/machine-learning/);
     expect(container.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://mariofengw.github.io/');
     expect(container.querySelector('meta[property="og:title"]')).not.toBeNull();
+    expect(container.querySelector('meta[property="og:image"]')).toHaveAttribute('content', 'https://mariofengw.github.io/og-image.png');
+    expect(container.querySelector('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    expect(container.querySelector('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark light');
     expect(container.querySelector('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg');
   });
 });

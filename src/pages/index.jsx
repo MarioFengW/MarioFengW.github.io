@@ -37,6 +37,7 @@ const TITLE = 'Mario Feng Wu · AI/ML Engineer';
 const DESCRIPTION =
   'Portfolio of Mario Feng Wu, a computer science student building machine-learning models and the full-stack, cloud-deployed products around them.';
 const URL = 'https://mariofengw.github.io/';
+const OG_IMAGE = `${URL}og-image.png`;
 
 export function Head() {
   return (
@@ -44,14 +45,21 @@ export function Head() {
       <title>{TITLE}</title>
       <meta name="description" content={DESCRIPTION} />
       <meta name="theme-color" content="#000000" />
-      <meta name="color-scheme" content="dark" />
+      <meta name="color-scheme" content="dark light" />
       <link rel="canonical" href={URL} />
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <meta property="og:type" content="website" />
       <meta property="og:title" content={TITLE} />
       <meta property="og:description" content={DESCRIPTION} />
       <meta property="og:url" content={URL} />
-      <meta name="twitter:card" content="summary" />
+      <meta property="og:image" content={OG_IMAGE} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content="Mario Feng Wu — AI/ML Engineer portfolio with twilight ASCII willow" />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={TITLE} />
+      <meta name="twitter:description" content={DESCRIPTION} />
+      <meta name="twitter:image" content={OG_IMAGE} />
     </>
   );
 }

@@ -170,7 +170,12 @@ export default function Footer() {
               <span aria-hidden="true">&gt;</span>
               <span>send</span>
             </a>
-            <span className="composer-note">opens your mail app with this filled in</span>
+            <span className="composer-note">
+              opens your mail app · or{' '}
+              <button type="button" className="composer-copy-btn" onClick={copy}>
+                {copied ? '[ copied ]' : '[ copy email ]'}
+              </button>
+            </span>
           </div>
         </form>
       </div>

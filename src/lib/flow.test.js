@@ -11,9 +11,13 @@ describe('findWires', () => {
     expect(plain.dirs).toEqual([1]);
   });
 
-  it('finds vertical runs of pipes', () => {
+  it('finds vertical runs of pipes and reads ^ / v arrowheads', () => {
     const wires = findWires(['  |', '  |', '  x']);
     expect(wires).toContainEqual({ axis: 'y', x: 2, y0: 0, y1: 1, dirs: [1] });
+    const [up] = findWires(['  ^', '  |', '  x']);
+    expect(up).toMatchObject({ axis: 'y', x: 2, y0: 1, y1: 1, dirs: [-1] });
+    const [both] = findWires(['  ^', '  |', '  v']);
+    expect(both.dirs).toEqual([1, -1]);
   });
 
   it('ignores single dashes', () => {

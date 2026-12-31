@@ -160,10 +160,16 @@ export default function Projects() {
       <ol className="project-stack" ref={stackRef}>
         {projects.map((project, index) => {
           const slug = slugify(project.title);
+          const isActive = index === focusIndex;
           return (
-            <li className="project-card" key={project.title} style={{ '--i': index }}>
+            <li
+              className={`project-card${isActive ? ' is-active' : ''}`}
+              key={project.title}
+              style={{ '--i': index }}
+            >
               <article
                 className="project-inner"
+                data-clearing=""
                 aria-labelledby={`project-${slug}`}
                 onPointerEnter={() => finePointer() && setHovered(project.title)}
                 onPointerLeave={() => setHovered(null)}
@@ -190,6 +196,11 @@ export default function Projects() {
                   </div>
                   <div className="project-detail">
                     <p className="project-desc">{project.description}</p>
+                    {project.role && (
+                      <p className="project-role">
+                        <span className="project-role-key">role:</span> {project.role}
+                      </p>
+                    )}
                     {project.stack && (
                       <ul className="stack" aria-label="Tech stack">
                         {project.stack.map((tech) => <li key={tech}>{tech}</li>)}

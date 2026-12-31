@@ -296,7 +296,8 @@ function drawGrass(scene, phase, glyphs, swatches, mask) {
       const lit = Math.exp(-(((sx - LAMP_X) / 1150) ** 2) * 0.9);
       const seed = lattice(x * 7 + 1, y * 13 + 9);
       const wind = gust(sx * 1.6, y * 40, phase);
-      const li = (0.16 + 0.95 * lit) * (1.15 * Math.exp(-down * 0.75) + 0.3 * Math.exp(-t * 2.6)) * (0.5 + noise(x / 9 + 2, y * 0.8));
+      const bottomFade = t > 0.68 ? Math.max(0.15, 1 - (t - 0.68) / 0.36) : 1;
+      const li = (0.16 + 0.95 * lit) * (1.15 * Math.exp(-down * 0.75) + 0.3 * Math.exp(-t * 2.6)) * (0.5 + noise(x / 9 + 2, y * 0.8)) * bottomFade;
       if (seed > 0.12 + li * 1.25 || (mask && mask[i] < 0.5)) continue;
       const set = GRASS[Math.floor(lattice(x + 31, y + 7) * GRASS.length)];
       glyphs[i] = set[Math.min(set.length - 1, Math.floor(clamp01(li + 0.55 * (wind - 0.5) + seed * 0.3) * set.length))];
