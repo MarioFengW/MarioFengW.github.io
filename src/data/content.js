@@ -55,7 +55,7 @@ export const expertise = [
     title: 'Full Stack Development',
     description: 'Web and mobile products end-to-end, from realtime UI to relational & vector databases.',
     tag: 'React · Next.js · Spring Boot · React Native · Supabase',
-    shape: 'sky, bridge & reflection',
+    shape: 'moonlit peaks & lake mirror',
     evidence: [
       'ForgeTask: Spring Boot + Next.js + Oracle Autonomous DB vector RAG on OKE',
       'In & Out: 7-state realtime logistics for Banco de Alimentos Jalisco',
@@ -96,7 +96,7 @@ export const experience = [
     organization: 'EPAM Systems',
     link: 'https://www.linkedin.com/in/mariofengwu/details/certifications/',
     linkLabel: 'certifications',
-    shape: 'lanterns rolling through mist',
+    shape: 'lighthouse beam across night swells',
     description: 'Four-month, mentor-led Cloud & DevOps training program: Linux administration and Bash/Python scripting, containerized applications with Docker, and CI/CD pipelines built with Jenkins, GitHub and GitLab, plus software development methodologies in team exercises.',
     stack: ['Linux', 'Bash', 'Python', 'Docker', 'Jenkins', 'CI/CD'],
   },
@@ -146,7 +146,7 @@ export const projects = [
     description: 'Zero-shot two-robot coordination in 3D MuJoCo simulation at National Taiwan University. Built the imitation-learning handover study showing varied givers lift success from 7% to 95% (waiting) and 31% to 91% (approaching) across 900 trials, alongside 83% zero-shot cooperative carrying.',
     stack: ['Python', 'Imitation Learning', 'MuJoCo', 'PPO'],
     link: 'https://github.com/MarioFengW/who-leads',
-    shape: 'two arcs passing light over water',
+    shape: 'twin pines framing full moonrise',
   },
   {
     title: 'ForgeTask',
@@ -168,7 +168,7 @@ export const projects = [
     description: "Co-developed the UX and frontend for PawnGuard's Capture The Flag competition website serving 70 participants across web exploitation, reverse engineering and cryptography challenges.",
     stack: ['Next.js', 'React', 'TailwindCSS', 'TypeScript'],
     link: 'https://hack.pawnguard.org',
-    shape: 'silk banner in the wind',
+    shape: 'billowing sail in twilight wind',
   },
   {
     title: 'In & Out',

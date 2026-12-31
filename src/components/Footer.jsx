@@ -15,7 +15,7 @@ export const CHANNELS = [
 ];
 const ROUTES = routeLines(CHANNELS.length);
 const JOURNEY = ['Guadalajara, MX <-------> Taipei, TW'];
-const CONTACT_FOCUS = { key: 'contact', shape: broadcast, label: '' };
+const CONTACT_FOCUS = { key: 'contact', shape: broadcast, monet: 'starlight', label: '' };
 const COPIED_MS = 1600;
 
 function linkProps(href) {
