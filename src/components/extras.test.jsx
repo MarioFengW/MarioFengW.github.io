@@ -103,24 +103,42 @@ describe('PageNebula Monet integration', () => {
 });
 
 describe('ResearchPage notebook', () => {
-  it('renders all studies and updates both interactive explorers cleanly', () => {
+  it('renders all 5 EE5184 ML labs plus applied research explorers and updates live', () => {
     mockReducedMotion(true);
     mockIntersectionObserver();
     render(<ResearchPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Research Notebook' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'ML & Research Notebook' })).toBeInTheDocument();
 
-    // PP explorer: toggle tight memory cap & GPU
+    // 1. Ridge lab
+    fireEvent.click(screen.getByRole('button', { name: 'degree 1' }));
+    // 2. GMM EM lab
+    fireEvent.click(screen.getByRole('button', { name: /> step E → M/ }));
+    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'iter 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'run ×8' }));
+    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'iter 9')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'reset' }));
+    // 3. BPTT lab
+    fireEvent.click(screen.getByRole('button', { name: /gradient clip/ }));
+    fireEvent.click(screen.getByRole('button', { name: /LSTM cell highway/ }));
+    // 4. Attention lab
+    fireEvent.click(screen.getByRole('button', { name: 'dₖ = 64' }));
+    fireEvent.click(screen.getByRole('button', { name: /÷ √dₖ/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'BERT bidirectional' }));
+    fireEvent.click(screen.getByRole('button', { name: 'willow' }));
+    // 5. Diffusion lab
+    fireEvent.click(screen.getByRole('button', { name: 'linear schedule' }));
+
+    // Applied research explorers (PP + Who Leads?)
     fireEvent.click(screen.getByRole('button', { name: 'RTX 5070 Ti' }));
     fireEvent.click(screen.getByRole('button', { name: /tight memory cap/ }));
     expect(screen.getByText(/Zero OOM violations/)).toBeInTheDocument();
 
-    // Who Leads? explorer: toggle single giver & 8 obstacles
     fireEvent.click(screen.getByRole('button', { name: 'one kind of giver' }));
     expect(screen.getByText('7%')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '8 obstacles' }));
     expect(screen.getByText('44 ± 2')).toBeInTheDocument();
 
     const { container } = render(<ResearchHead />);
-    expect(container.querySelector('title')).toHaveTextContent('Research Notebook');
+    expect(container.querySelector('title')).toHaveTextContent('ML & Research Notebook');
   });
 });

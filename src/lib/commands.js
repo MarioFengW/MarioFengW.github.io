@@ -9,7 +9,7 @@ export const COMMANDS = [
   { id: 'expertise', label: 'expertise', desc: 'Jump to ML, Full-Stack & Cloud pipeline', group: 'navigate' },
   { id: 'experience', label: 'experience', desc: 'Jump to Experience timeline', group: 'navigate' },
   { id: 'projects', label: 'projects', desc: 'Jump to Selected projects', group: 'navigate' },
-  { id: 'research', label: 'research', desc: 'Open interactive Research Notebook (/research)', group: 'navigate' },
+  { id: 'research', label: 'research', desc: 'Open interactive ML & Research Notebook (/research)', group: 'navigate' },
   { id: 'contact', label: 'contact', desc: 'Jump to Get in touch & mail composer', group: 'navigate' },
   { id: 'ls projects', label: 'ls projects', desc: 'Print all shipped projects & roles here', group: 'shell' },
   { id: 'cat multiview', label: 'cat multiview', desc: 'Print MultiView IoT research results', group: 'shell' },
@@ -52,7 +52,7 @@ export function runCommand(raw, actions = {}) {
     actions.navigateSection?.(navMap[input]);
     return { output: [`jumping to ${navMap[input]}...`], close: true };
   }
-  if (input === 'research' || input === 'open research') {
+  if (input === 'research' || input === 'ml' || input === 'open research') {
     actions.navigatePage?.('/research/');
     return { output: ['opening /research/...'], close: true };
   }
