@@ -113,13 +113,13 @@ export default function AsciiField({
       buffersRef.current = { glyphs: new Uint8Array(total), swatches: new Uint8Array(total), shape: new Float32Array(total) };
     }
     const { glyphs, swatches, shape: shapeBuf } = buffersRef.current;
+    const gpuLantern = renderer.kind === 'webgl2';
     if (painter) {
       painter(cols, rows, t, glyphs, swatches);
-      renderer.draw(cols, rows, glyphs, swatches, view, null);
+      renderer.draw(cols, rows, glyphs, swatches, view, gpuLantern ? gpuPointer : null);
       return;
     }
     const shape = shapeRef.current ? shapeRef.current(cols, rows, t) : null;
-    const gpuLantern = renderer.kind === 'webgl2';
     renderGlyphBuffer(cols, rows, t, swirlPointer, shape, fieldOffset(wrap, view.cssLine), glyphs, swatches, shapeBuf, { gpuLantern });
     renderer.draw(cols, rows, glyphs, swatches, view, gpuLantern ? gpuPointer : null);
   }, []);

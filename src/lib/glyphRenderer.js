@@ -192,8 +192,8 @@ function createWebGL2Renderer(canvas, gl) {
     if (palette) {
       const unit = (rgb) => rgb.map((c) => c / 255);
       gl.useProgram(res.program);
-      gl.uniform3fv(res.uSignal, unit(palette.signal));
-      gl.uniform3fv(res.uCore, unit(palette.core));
+      if (Array.isArray(palette.signal)) gl.uniform3fv(res.uSignal, unit(palette.signal));
+      if (Array.isArray(palette.core)) gl.uniform3fv(res.uCore, unit(palette.core));
       gl.uniform1f(res.uLight, palette.light ? 1 : 0);
     }
   };

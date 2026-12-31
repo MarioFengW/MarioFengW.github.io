@@ -42,6 +42,8 @@ export const MONET_PALETTES = {
     lilac: [176, 182, 255],    // lavender iris (willow moss)
     blossom: [204, 188, 255],  // pale Monet rose-lilac (--signal)
     moon: [238, 241, 255],     // moonlight specular white
+    signal: [204, 188, 255],   // WebGL2 lantern tint (matches blossom)
+    core: [238, 241, 255],     // WebGL2 lantern highlight (matches moon)
     ink: [215, 218, 236],
   },
   light: {
@@ -53,6 +55,8 @@ export const MONET_PALETTES = {
     lilac: [78, 96, 140],      // soft iris slate
     blossom: [138, 79, 6],     // warm Monet ochre (--signal)
     moon: [92, 52, 4],         // deep warm ink highlight
+    signal: [138, 79, 6],      // WebGL2 lantern tint (matches blossom)
+    core: [92, 52, 4],         // WebGL2 lantern highlight (matches moon)
     ink: [74, 58, 38],
   },
 };

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ATLAS_GLYPHS, PALETTES, getSwatches } from './asciiShader';
+import { MONET_GLYPHS, MONET_PALETTES, monetSwatches } from './monet';
 import { buildSpriteAtlas, createGlyphRenderer } from './glyphRenderer';
 import { createFakeGL, mockCanvasContexts } from '../test/canvas';
 
@@ -162,6 +163,20 @@ describe('createGlyphRenderer', () => {
 
       renderer.drawLantern({ x: 2, y: 1, strength: 1 }, 4, 2); // stale grid: skip
       expect(count(gl, 'drawArrays')).toBe(2);
+    });
+
+    it('uploads Monet palettes and tolerates palettes without lantern colours', () => {
+      const { renderer, gl } = setup();
+      for (const palette of [MONET_PALETTES.dark, MONET_PALETTES.light]) {
+        const atlas = buildSpriteAtlas(palette, '13px monospace', 8, 15, 1, {
+          alphabet: MONET_GLYPHS,
+          swatches: monetSwatches(palette),
+        });
+        expect(() => renderer.uploadAtlas(atlas, palette)).not.toThrow();
+        expect(gl.calls.some((c) => c[1]?.name === 'uSignal')).toBe(true);
+      }
+      const minimalAtlas = buildSpriteAtlas(PALETTES.dark, '13px monospace', 8, 15, 1);
+      expect(() => renderer.uploadAtlas(minimalAtlas, { light: false })).not.toThrow();
     });
 
     it('gives up (no renderer) when the shaders do not compile', () => {
