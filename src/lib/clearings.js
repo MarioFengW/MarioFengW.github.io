@@ -71,6 +71,7 @@ export function createClearingCache(query = () => document.querySelectorAll('[da
         const grid = new Float32Array(cols * rows);
         for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) grid[y * cols + x] = live(x, y);
         mask = (x, y) => grid[y * cols + x];
+        mask.grid = grid;
       }
       baked = { cols, rows, viewW, viewH, mask };
       return mask;

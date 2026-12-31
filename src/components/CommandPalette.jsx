@@ -20,7 +20,7 @@ export function openCommandPalette() {
  * commands (`ls projects`, `cat multiview`, `whoami`, `card`, `theme`, `ascii`,
  * `copy`, `resume`) without adding any friction for regular visitors.
  */
-export default function CommandPalette({ subpage = false }) {
+export default function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -63,20 +63,14 @@ export default function CommandPalette({ subpage = false }) {
     if (open) requestAnimationFrame(() => inputRef.current?.focus());
   }, [open]);
 
-  const execute = useCallback(
-    (cmdString) => {
+  const execute = useCallback((cmdString) => {
       const actions = {
         navigateSection: (hash) => {
-          const target = !subpage ? document.querySelector(hash) : null;
+          const target = document.querySelector(hash);
           if (target) {
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             window.history.pushState(null, '', hash);
-          } else {
-            window.location.assign(`/${hash}`);
           }
-        },
-        navigatePage: (path) => {
-          window.location.assign(path);
         },
         toggleTheme: () => {
           const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
@@ -105,9 +99,7 @@ export default function CommandPalette({ subpage = false }) {
       }
       setQuery('');
       if (res.close) setOpen(false);
-    },
-    [subpage]
-  );
+    }, []);
 
   const onInputKeyDown = (event) => {
     if (event.key === 'ArrowDown') {
@@ -146,7 +138,7 @@ export default function CommandPalette({ subpage = false }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="type a command (help, ls projects, multiview, theme...)"
+            placeholder="type a command (help, ls projects, cat multiview, theme...)"
             aria-label="Command input"
             autoComplete="off"
             spellCheck={false}

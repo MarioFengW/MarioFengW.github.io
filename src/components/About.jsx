@@ -35,14 +35,6 @@ export default function About({ fetchImpl }) {
                 </div>
               ))}
             </dl>
-            <div className="about-links">
-              <a href="/research/multiview" data-no-transition="">
-                <span aria-hidden="true">&gt;</span> interactive MultiView IoT lab
-              </a>
-              <a href="/notes" data-no-transition="">
-                <span aria-hidden="true">&gt;</span> engineering notes
-              </a>
-            </div>
           </div>
           <WeatherStatus city={currentCity} weather={weather} status={status} localTime={localTime} />
         </div>

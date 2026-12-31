@@ -28,9 +28,11 @@ export default function Experience() {
   const [openIndex, setOpenIndex] = useState(0);
   const [hoverIndex, setHoverIndex] = useState(null);
   const focus = hoverIndex ?? (openIndex >= 0 ? openIndex : 0);
+  const MONET_EXPERIENCE = ['currents', 'mistLanternsRight', 'ripples', 'vine'];
   useNebulaFocus('experience', {
     key: `experience-${focus}`,
     shape: EXPERIENCE_SHAPES[focus],
+    monet: MONET_EXPERIENCE[focus],
     label: `[ ${experience[focus].organization.toLowerCase()} ] ${experience[focus].shape}`,
   });
   const timelineRef = useRef(null);

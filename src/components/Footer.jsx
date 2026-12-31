@@ -180,19 +180,6 @@ export default function Footer() {
         </form>
       </div>
 
-      <div className="footer-cli" data-clearing="">
-        <code className="footer-cli-cmd">
-          <span className="composer-prompt" aria-hidden="true">$ </span>
-          curl -s https://mariofengw.github.io/card.txt
-        </code>
-        <span className="footer-cli-right">
-          <a className="footer-cli-link" href="/card.txt" target="_blank" rel="noopener noreferrer">
-            [ view card.txt <span aria-hidden="true">↗</span> ]
-          </a>
-          <span className="footer-cli-hint">press / or ⌘K for commands</span>
-        </span>
-      </div>
-
       <div className="copyright">
         <span>© {new Date().getFullYear()} {profile.name}</span>
         <AsciiFlow className="copyright-journey" lines={JOURNEY} />

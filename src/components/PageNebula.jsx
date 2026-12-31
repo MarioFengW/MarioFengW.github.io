@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getFocus, isPaused, registeredSections, setActiveSection, subscribe } from '../lib/nebulaFocus';
 import { blendShapes } from '../lib/stages';
+import { createMonetCanvas, MONET_FPS, renderMonet } from '../lib/monet';
 import { createClearingCache, withClearings } from '../lib/clearings';
 import { easeOutCubic, frameRates, motionTokens } from '../lib/motion-tokens';
 import useReducedMotion from '../hooks/useReducedMotion';
@@ -45,7 +46,8 @@ export default function PageNebula() {
   const [paused, setPausedState] = useState(isPaused);
   const [morphing, setMorphing] = useState(false);
   const [layoutTick, setLayoutTick] = useState(0);
-  const morphRef = useRef({ from: null, to: getFocus().shape, start: null });
+  const morphRef = useRef({ from: null, to: getFocus().shape, fromMonet: null, toMonet: getFocus().monet || null, start: null });
+  const monetCanvasRef = useRef(null);
   const keyRef = useRef(getFocus().key);
   const clearingsRef = useRef(null);
   if (!clearingsRef.current) clearingsRef.current = createClearingCache();
@@ -59,7 +61,13 @@ export default function PageNebula() {
         if (next.key === keyRef.current) return;
         clearingsRef.current.invalidate(); // the new focus can move or reveal content
         keyRef.current = next.key;
-        morphRef.current = { from: morphRef.current.to, to: next.shape, start: null };
+        morphRef.current = {
+          from: morphRef.current.to,
+          to: next.shape,
+          fromMonet: morphRef.current.toMonet,
+          toMonet: next.monet || null,
+          start: null,
+        };
         setFocus(next);
         setMorphing(true);
       }),
@@ -137,9 +145,25 @@ export default function PageNebula() {
     [playing]
   );
 
+  const paintFor = useCallback(
+    (cols, rows, t, glyphs, swatches) => {
+      const morph = morphRef.current;
+      if (morph.start === null) morph.start = t;
+      const linear = playing ? Math.min(1, (t - morph.start) / MORPH_S) : 1;
+      const k = linear < 1 ? easeOutCubic(linear) : 1;
+      if (!monetCanvasRef.current || monetCanvasRef.current.cols !== cols || monetCanvasRef.current.rows !== rows) {
+        monetCanvasRef.current = createMonetCanvas(cols, rows);
+      }
+      const mask = clearingsRef.current.maskFor(cols, rows, window.innerWidth, window.innerHeight);
+      renderMonet(monetCanvasRef.current, morph.toMonet, t, glyphs, swatches, mask?.grid ?? null, morph.fromMonet, k);
+    },
+    [playing]
+  );
+
   const coarse = isCoarseMobile();
-  let fps = coarse ? frameRates.mobileField : frameRates.field;
-  if (morphing) fps = coarse ? Math.min(frameRates.morph, 18) : frameRates.morph;
+  const isMonet = Boolean(focus.monet);
+  let fps = isMonet ? (coarse ? 10 : MONET_FPS) : (coarse ? frameRates.mobileField : frameRates.field);
+  if (!isMonet && morphing) fps = coarse ? Math.min(frameRates.morph, 18) : frameRates.morph;
   else if (focus.key === 'hero') fps = frameRates.sky;
   else if (focus.key.startsWith('weather-')) fps = coarse ? 15 : frameRates.weather;
 
@@ -149,7 +173,8 @@ export default function PageNebula() {
         className="page-nebula-field"
         playing={playing}
         fps={fps}
-        shapeFor={shapeFor}
+        shapeFor={isMonet ? null : shapeFor}
+        paintFor={isMonet ? paintFor : null}
         redrawKey={playing ? null : `${focus.key}-${layoutTick}`}
       />
       {focus.label && (

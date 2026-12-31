@@ -34,13 +34,15 @@ CI runs `npm test` before every deploy.
 - **Hero willow** (`src/components/WillowField.jsx`, drawing in `src/lib/willow.js`): a procedural
   ASCII willow swaying in the wind. The 12s loop is computed once at 12fps and replayed from memory;
   under reduced motion it stands still. Dark colours are the "twilight" desktop scheme.
-- **Single page nebula** (`src/components/PageNebula.jsx`, `src/components/AsciiField.jsx`, shader
-  in `src/lib/asciiShader.js`, noise in `src/lib/nebula.js`, scenes in `src/lib/stages.js`): one
-  fixed ASCII gas canvas behind the whole page with zero seams between sections. As you move across
-  sections, the gas morphs into the active focus (hero sky, live Guadalajara weather, expertise
-  stages, experience roles, and right-stage project scenes). Content opens soft clearings around
-  itself (`src/lib/clearings.js`), and the `[||] ascii` button in the header (`MotionToggle.jsx`)
-  pauses/resumes animation (WCAG 2.2.2).
+- **Single page nebula & Monet impressionist scenes** (`src/components/PageNebula.jsx`,
+  `src/components/AsciiField.jsx`, `src/lib/monet.js`, `src/lib/asciiShader.js`, `src/lib/stages.js`):
+  one fixed ASCII canvas behind the whole page with zero seams between sections. The Hero and About
+  sections paint the twilight sky and live Guadalajara weather, while Expertise, Experience and
+  Projects render 11 Claude Monet–inspired impressionist ASCII paintings (water lilies, Japanese
+  footbridge with reflections, Rouen light cathedral, Impression sunrise harbor, flowing silk banner,
+  braided currents, botanical vine) using the same fine calligraphic brushstroke engine and twilight/paper
+  palettes as `willow.js`. Content opens organic clearings around itself (`src/lib/clearings.js`),
+  and `[||] ascii` in the header (`MotionToggle.jsx`) pauses/resumes animation (WCAG 2.2.2).
 - **Boot screen** (`BootScreen.jsx`): a ~0.6s terminal boot log shown once per session
   (`sessionStorage['boot-seen']`), dissolving in an ASCII wipe. Click/any key skips; skipped under
   reduced motion; hidden without JS; a CSS fail-safe removes it after 4s if JS never runs.
@@ -70,14 +72,10 @@ CI runs `npm test` before every deploy.
   screen readers always get the real text.
 - **Contact** (`Footer.jsx`, `src/lib/compose.js`, `src/lib/routes.js`): terminal `mail mario`
   composer that builds a pre-filled `mailto:` link with a 1-click `[ copy email ]` fallback, paired
-  with an interactive ASCII wiring diagram for GitHub, LinkedIn, Discord and resume, plus a static
-  terminal business card (`static/card.txt`, runnable via `curl -s https://mariofengw.github.io/card.txt`).
+  with an interactive ASCII wiring diagram for GitHub, LinkedIn, Discord and resume.
 - **Command Palette (`CommandPalette.jsx`, `src/lib/commands.js`):** press `/` or `⌘K`/`Ctrl+K` (or
   click `[ / ]` in the header) to open a lightweight terminal shell with commands like `ls projects`,
-  `cat multiview`, `whoami`, `card`, `theme`, `ascii`, `copy`, `resume`, `notes`, and `multiview`.
-- **Interactive MultiView IoT Lab & Notes (`/research/multiview`, `/notes`):** an interactive 4-view
-  ablation explorer for the CIC IoT-DIAD 2024 MultiView Stacking research (`src/lib/multiview.js`)
-  plus concise technical notes (`src/data/notes.js`) surfaced from `NotesPreview.jsx` and `About.jsx`.
+  `cat multiview`, `whoami`, `theme`, `ascii`, `copy`, and `resume`.
 - **Fonts & metadata:** JetBrains Mono (self-hosted via `@fontsource`, no Google Fonts request) for
   body copy, Pixelta (`src/assets/fonts`) for display headings only (keep display headings free of
   apostrophes and `"$\^{|}~`), and a static `static/og-image.png` social preview card.

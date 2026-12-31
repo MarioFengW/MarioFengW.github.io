@@ -157,7 +157,8 @@ describe('Projects', () => {
       expect(within(card).getByText(`./${slugify(project.title)}`)).toBeInTheDocument();
       if (project.metric) expect(within(card).getByText(project.metric)).toBeInTheDocument();
       if (project.role) expect(within(card).getByText(project.role)).toBeInTheDocument();
-      const cta = within(card).getByRole('link', { name: new RegExp(`${project.title}: ${ctaLabel(project.link)}`) });
+      const safeTitle = project.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const cta = within(card).getByRole('link', { name: new RegExp(`${safeTitle}: ${ctaLabel(project.link)}`) });
       expect(cta).toHaveAttribute('href', project.link);
       expect(cta).toHaveAttribute('target', '_blank');
       expect(cta).toHaveAttribute('rel', 'noopener noreferrer');

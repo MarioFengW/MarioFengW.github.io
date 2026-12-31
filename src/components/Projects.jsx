@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { projects } from '../data/content';
+import { academicLinks, community, courseworkGroups, projects } from '../data/content';
 import { stackCover, stackDepth } from '../lib/scrollMath';
 import useScrollLinked from '../hooks/useScrollLinked';
 import useReducedMotion from '../hooks/useReducedMotion';
@@ -141,9 +141,11 @@ export default function Projects() {
   const hoveredIndex = projects.findIndex((project) => project.title === hovered);
   const focusIndex = hoveredIndex >= 0 ? hoveredIndex : onTop;
   const focusProject = projects[focusIndex];
+  const MONET_PROJECTS = ['reflections', 'duet', 'cathedral', 'sail', 'harbor', 'bridge'];
   useNebulaFocus('projects', {
     key: `project-${focusIndex}`,
     shape: PROJECT_SHAPES[focusIndex % PROJECT_SHAPES.length],
+    monet: MONET_PROJECTS[focusIndex % MONET_PROJECTS.length],
     label: `[ ${slugify(focusProject.title)} ] ${focusProject.shape}`,
   });
 
@@ -217,6 +219,59 @@ export default function Projects() {
           );
         })}
       </ol>
+
+      <div className="coursework-block" data-clearing="">
+        <h3 className="coursework-heading">Coursework &amp; community</h3>
+        {courseworkGroups.map((group) => (
+          <div key={group.institution} className="coursework-group">
+            <h4 className="coursework-group-title">{group.institution}</h4>
+            <ul className="coursework-list">
+              {group.items.map((item) => (
+                <li key={item.title} className="coursework-row">
+                  {item.link ? (
+                    <a href={item.link} target="_blank" rel="noopener noreferrer">
+                      <span className="coursework-title">
+                        {item.title} <span aria-hidden="true">↗</span>
+                      </span>
+                      <span className="coursework-course">{item.course}</span>
+                      <span className="coursework-detail">{item.detail}</span>
+                      <span className="coursework-stack">{item.stack}</span>
+                    </a>
+                  ) : (
+                    <div className="coursework-static">
+                      <span className="coursework-title">{item.title}</span>
+                      <span className="coursework-course">{item.course}</span>
+                      <span className="coursework-detail">{item.detail}</span>
+                      <span className="coursework-stack">{item.stack}</span>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+
+        <div className="coursework-group">
+          <h4 className="coursework-group-title">Leadership &amp; community</h4>
+          <ul className="community-list">
+            {community.map((item) => (
+              <li key={item.org} className="community-row">
+                <span className="community-org">{item.org}</span>
+                <span className="community-role">{item.role} · {item.period}</span>
+                <span className="community-detail">{item.detail}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="academic-links">
+          {academicLinks.map((link) => (
+            <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">&gt;</span> {link.label} <span aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

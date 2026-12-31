@@ -321,7 +321,7 @@ describe('scroll-linked sections', () => {
     mockIntersectionObserver();
     mockAnimationFrame();
     // Card 0 stuck at top=80 (h=400); card 1 has slid halfway over it.
-    const tops = [80, 280, 900, 1500];
+    const tops = [80, 280, 900, 1500, 2100, 2700];
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
       if (this.classList.contains('project-card')) {
         const cards = [...document.querySelectorAll('.project-card')];
@@ -334,7 +334,7 @@ describe('scroll-linked sections', () => {
     const shades = container.querySelectorAll('.project-shade');
     expect(inners[0].style.transform).toBe('scale(0.97)');
     expect(shades[0].style.opacity).toBe('0.25');
-    expect(inners[3].style.transform).toBe('scale(1)'); // last card is never covered
+    expect(inners[inners.length - 1].style.transform).toBe('scale(1)'); // last card is never covered
   });
 
   it('Projects keep a flat stack under reduced motion', () => {

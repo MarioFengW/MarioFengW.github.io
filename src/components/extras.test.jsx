@@ -2,16 +2,18 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import CommandPalette, { openCommandPalette } from './CommandPalette';
-import NotesPreview from './NotesPreview';
-import MultiViewPage, { Head as MultiViewHead } from '../pages/research/multiview';
-import NotesPage, { Head as NotesHead } from '../pages/notes';
-import { notes } from '../data/notes';
-import { mockIntersectionObserver, mockReducedMotion } from '../test/browser';
+import PageNebula from './PageNebula';
+import useNebulaFocus from '../hooks/useNebulaFocus';
+import { registerSection, resetFocus, setActiveSection } from '../lib/nebulaFocus';
+import { quietGas } from '../lib/stages';
+import { mockAnimationFrame, mockIntersectionObserver, mockReducedMotion } from '../test/browser';
+import { mockCanvasContexts } from '../test/canvas';
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   delete document.documentElement.dataset.theme;
+  resetFocus();
 });
 
 describe('CommandPalette', () => {
@@ -56,7 +58,7 @@ describe('CommandPalette', () => {
 
     act(() => openCommandPalette());
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true }); // already open -> toggles closed
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.keyDown(window, { key: '/' });
@@ -68,43 +70,33 @@ describe('CommandPalette', () => {
   });
 });
 
-describe('NotesPreview & NotesPage', () => {
-  it('renders the interactive lab feature and all notes on the home preview', () => {
-    render(<NotesPreview />);
-    expect(screen.getByRole('link', { name: /MultiView IoT Ablation Explorer/ })).toHaveAttribute('href', '/research/multiview');
-    notes.forEach((n) => expect(screen.getByText(n.title)).toBeInTheDocument());
-  });
+function MonetSection() {
+  useNebulaFocus('monet-test', { key: 'monet-bridge', shape: quietGas, monet: 'bridge', label: '[ test ] bridge' });
+  return <section id="monet-test" />;
+}
 
-  it('renders the full NotesPage with Head metadata', () => {
-    mockReducedMotion(true);
+describe('PageNebula Monet integration', () => {
+  it('switches AsciiField to the Monet painter when focus defines a monet scene', () => {
+    mockReducedMotion(false);
     mockIntersectionObserver();
-    render(<NotesPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Engineering Notes' })).toBeInTheDocument();
-    notes.forEach((n) => expect(screen.getByRole('heading', { level: 2, name: n.title })).toBeInTheDocument());
+    const raf = mockAnimationFrame();
+    const contexts = mockCanvasContexts({ webgl2: false });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, right: 320, bottom: 120, width: 320, height: 120, x: 0, y: 0,
+    });
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => ({ ...real(el), lineHeight: '15px', fontSize: '13px' }));
 
-    const { container } = render(<NotesHead />);
-    expect(container.querySelector('title')).toHaveTextContent('Engineering Notes');
-  });
-});
-
-describe('MultiViewPage interactive lab', () => {
-  it('toggles semantic feature views and updates the live F1-Macro readout', () => {
-    mockReducedMotion(true);
-    mockIntersectionObserver();
-    render(<MultiViewPage />);
-    expect(screen.getByText(/verified paper result/i)).toBeInTheDocument();
-    expect(screen.getByText(/82\.56% F1-Macro/)).toBeInTheDocument();
-
-    const view1 = screen.getByRole('button', { name: /View 1/ });
-    expect(view1).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(view1);
-    expect(view1).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText(/illustrative subset/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /reset all 4/ }));
-    expect(screen.getByText(/verified paper result/i)).toBeInTheDocument();
-
-    const { container } = render(<MultiViewHead />);
-    expect(container.querySelector('title')).toHaveTextContent('MultiView IoT Lab');
+    const { container } = render(
+      <>
+        <PageNebula />
+        <MonetSection />
+      </>
+    );
+    act(() => setActiveSection('monet-test'));
+    raf.step(1000);
+    const ctx = contexts.get(container.querySelector('canvas'));
+    expect(ctx.frame.length).toBeGreaterThan(0);
+    expect(container.querySelector('.nebula-hud').textContent).toContain('[ test ] bridge');
   });
 });

@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { PALETTES, renderGlyphBuffer } from '../lib/asciiShader';
+import { MONET_GLYPHS, MONET_PALETTES, monetSwatches } from '../lib/monet';
 import { buildSpriteAtlas, createGlyphRenderer } from '../lib/glyphRenderer';
 import useAsciiLoop, { fieldOffset, measureGrid } from '../hooks/useAsciiLoop';
 import { frameRates } from '../lib/motion-tokens';
 
 const themePalette = () => (document.documentElement.dataset.theme === 'light' ? PALETTES.light : PALETTES.dark);
+const monetThemePalette = () => (document.documentElement.dataset.theme === 'light' ? MONET_PALETTES.light : MONET_PALETTES.dark);
 
 /** Size the canvas to the box and read cell size and font from the probe. */
 export function measureView(probe, canvas, rect, cols, rows) {
@@ -60,6 +62,7 @@ export default function AsciiField({
   playing = true,
   fps = frameRates.hero,
   shapeFor = null,
+  paintFor = null,
   redrawKey = null,
 }) {
   const wrapRef = useRef(null);
@@ -71,6 +74,8 @@ export default function AsciiField({
   const lastFrameRef = useRef(null);
   const shapeRef = useRef(shapeFor);
   shapeRef.current = shapeFor;
+  const paintRef = useRef(paintFor);
+  paintRef.current = paintFor;
 
   const draw = useCallback((cols, rows, t, swirlPointer, gpuPointer = swirlPointer) => {
     lastFrameRef.current = [cols, rows, t, swirlPointer, gpuPointer];
@@ -87,12 +92,19 @@ export default function AsciiField({
     const renderer = rendererRef.current;
     if (!renderer) return;
 
-    const palette = themePalette();
-    if (!view.atlas || view.palette !== palette) {
-      const atlas = buildSpriteAtlas(palette, view.font, view.cellW, view.cellH, view.dpr);
+    const painter = paintRef.current;
+    const mode = painter ? 'monet' : 'nebula';
+    const palette = painter ? monetThemePalette() : themePalette();
+    if (!view.atlas || view.palette !== palette || view.mode !== mode) {
+      const atlas = painter
+        ? buildSpriteAtlas(palette, view.font, view.cellW, view.cellH, view.dpr, {
+            alphabet: MONET_GLYPHS,
+            swatches: monetSwatches(palette),
+          })
+        : buildSpriteAtlas(palette, view.font, view.cellW, view.cellH, view.dpr);
       if (!atlas) return;
       renderer.uploadAtlas(atlas, palette);
-      view = { ...view, atlas, palette };
+      view = { ...view, atlas, palette, mode };
     }
     viewRef.current = view;
 
@@ -101,6 +113,11 @@ export default function AsciiField({
       buffersRef.current = { glyphs: new Uint8Array(total), swatches: new Uint8Array(total), shape: new Float32Array(total) };
     }
     const { glyphs, swatches, shape: shapeBuf } = buffersRef.current;
+    if (painter) {
+      painter(cols, rows, t, glyphs, swatches);
+      renderer.draw(cols, rows, glyphs, swatches, view, null);
+      return;
+    }
     const shape = shapeRef.current ? shapeRef.current(cols, rows, t) : null;
     const gpuLantern = renderer.kind === 'webgl2';
     renderGlyphBuffer(cols, rows, t, swirlPointer, shape, fieldOffset(wrap, view.cssLine), glyphs, swatches, shapeBuf, { gpuLantern });

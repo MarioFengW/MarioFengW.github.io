@@ -153,9 +153,11 @@ export default function Expertise() {
   );
 
   const current = expertise[active];
+  const MONET_STAGES = ['nympheas', 'horizons', 'mistLanterns'];
   useNebulaFocus('expertise', {
     key: `expertise-${active}`,
     shape: STAGE_SHAPES[active],
+    monet: MONET_STAGES[active],
     label: `[ ${current.node} ] ${current.shape}`,
   });
 
