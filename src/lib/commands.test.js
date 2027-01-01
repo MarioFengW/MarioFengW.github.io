@@ -35,7 +35,7 @@ describe('commands', () => {
     expect(actions.openResume).toHaveBeenCalled();
 
     expect(runCommand('whoami').output[0]).toContain('Mario Feng Wu');
-    expect(runCommand('ls projects').output).toHaveLength(6);
+    expect(runCommand('ls projects').output).toHaveLength(7);
     expect(runCommand('cat multiview').output.join(' ')).toContain('82.56%');
     expect(runCommand('help').output.length).toBeGreaterThan(2);
     expect(runCommand('clear')).toMatchObject({ clear: true });

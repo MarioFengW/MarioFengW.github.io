@@ -52,22 +52,22 @@ export function bayerThreshold(x, y) {
 export const PALETTES = {
   dark: {
     light: false,
-    // The desktop's twilight scheme: outline, primary, success, secondary, tertiary, white.
-    dust: [139, 139, 141],
-    accent: [140, 158, 255],
-    moss: [127, 208, 245],
-    rose: [186, 188, 242],
-    signal: [193, 187, 254],
-    core: [238, 241, 255],
+    // The sky of the desktop wallpaper: its grey, blue and cream, without the green.
+    dust: [130, 129, 125],
+    accent: [128, 148, 174],
+    moss: [128, 148, 174],
+    rose: [174, 172, 166],
+    signal: [191, 158, 107],
+    core: [217, 195, 165],
   },
   light: {
     light: true,
-    dust: [92, 72, 160],
-    accent: [47, 83, 137],
-    moss: [43, 116, 69],
-    rose: [78, 96, 140],
-    signal: [138, 79, 6],
-    core: [122, 67, 0],
+    dust: [104, 103, 100],
+    accent: [70, 92, 122],
+    moss: [70, 92, 122],
+    rose: [104, 103, 100],
+    signal: [122, 90, 36],
+    core: [110, 86, 54],
   },
 };
 

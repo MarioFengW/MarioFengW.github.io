@@ -20,14 +20,6 @@ export function pinProgress(top, height, viewport) {
   return Math.min(1, Math.max(0, -top / travel));
 }
 
-function readCompact() {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia(COMPACT_QUERY).matches
-  );
-}
-
 /**
  * Horizontal scrollytelling: on desktop the section pins while vertical scroll
  * slides the three areas sideways along the pipeline; on phones and touch
@@ -42,7 +34,8 @@ function readCompact() {
  */
 export default function Expertise() {
   const [active, setActive] = useState(0);
-  const [compact, setCompact] = useState(readCompact);
+  // Starts as the server HTML (false) and is corrected on mount, so hydration matches.
+  const [compact, setCompact] = useState(false);
   const reducedMotion = useReducedMotion();
   const pinRef = useRef(null);
   const trackRef = useRef(null);

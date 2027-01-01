@@ -6,6 +6,7 @@ import useReducedMotion from '../hooks/useReducedMotion';
 import useNebulaFocus from '../hooks/useNebulaFocus';
 import { PROJECT_SHAPES } from '../lib/stages';
 import AsciiFlow from './AsciiFlow';
+import Figure from './Figure';
 import SectionHeading from './SectionHeading';
 
 const COMPACT_QUERY = '(max-width: 860px)';
@@ -21,14 +22,6 @@ export function ctaLabel(link) {
 
 function finePointer() {
   return typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-}
-
-function readCompact() {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia(COMPACT_QUERY).matches
-  );
 }
 
 /**
@@ -51,7 +44,8 @@ export default function Projects() {
   // The card on top of the stack: the last one whose top has reached the upper
   // part of the screen. It (or the hovered card) gives the page nebula its shape.
   const [onTop, setOnTop] = useState(0);
-  const [compact, setCompact] = useState(readCompact);
+  // Starts as the server HTML (false) and is corrected on mount, so hydration matches.
+  const [compact, setCompact] = useState(false);
   const onTopRef = useRef(0);
   const stackRef = useRef(null);
   const cardsRef = useRef([]);
@@ -141,11 +135,10 @@ export default function Projects() {
   const hoveredIndex = projects.findIndex((project) => project.title === hovered);
   const focusIndex = hoveredIndex >= 0 ? hoveredIndex : onTop;
   const focusProject = projects[focusIndex];
-  const MONET_PROJECTS = ['reflections', 'duet', 'cathedral', 'sail', 'harbor', 'bridge'];
   useNebulaFocus('projects', {
     key: `project-${focusIndex}`,
     shape: PROJECT_SHAPES[focusIndex % PROJECT_SHAPES.length],
-    monet: MONET_PROJECTS[focusIndex % MONET_PROJECTS.length],
+    monet: focusProject.scene,
     label: `[ ${slugify(focusProject.title)} ] ${focusProject.shape}`,
   });
 
@@ -189,6 +182,7 @@ export default function Projects() {
                     <h3 className="project-title" id={`project-${slug}`}>{project.title}</h3>
                     <p className="project-context">{project.context}</p>
                     {project.metric && <p className="project-metric">{project.metric}</p>}
+                    {project.figure && <Figure {...project.figure} />}
                     {project.diagram && (
                       <AsciiFlow
                         lines={project.diagram}

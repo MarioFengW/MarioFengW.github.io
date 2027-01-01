@@ -2,7 +2,7 @@
 // on `/research/`. Zero DOM or third-party dependencies so every equation and
 // edge case is unit-tested directly with Vitest.
 
-function mulberry32(seed) {
+export function createNoise(seed) {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -59,7 +59,7 @@ function polyBasis(x, degree) {
  * (via repeated noisy draws), and total test MSE.
  */
 export function fitRidgeLab({ degree = 5, lambda = 0.05, noise = 0.22 } = {}) {
-  const rnd = mulberry32(42);
+  const rnd = createNoise(42);
   const n = 18;
   const xs = Array.from({ length: n }, (_, i) => -1 + (2 * i) / (n - 1));
   const ys = xs.map((x) => trueFn(x) + boxMuller(rnd) * noise);
@@ -134,7 +134,7 @@ function gaussian2D(x, y, c) {
 }
 
 export function initGmmLab(seed = 19) {
-  const rnd = mulberry32(seed);
+  const rnd = createNoise(seed);
   const points = [];
   GMM_CENTERS.forEach(([mx, my, sx, sy]) => {
     for (let i = 0; i < 16; i++) {
@@ -207,11 +207,11 @@ export function stepGmmLab(state) {
   return computeGmmEstep(points, nextComponents, iter + 1, history);
 }
 
-// ------------------------------------------------ 3. BPTT Gradients (W^T)
+// ------------------------------------------------ 3. BPTT Gradients (rho^t)
 
 /**
- * Compute gradient norm backpropagated T steps: ||W||^t, clipped RNN with
- * threshold tau, and LSTM additive cell-state highway (forget gate f = 0.94).
+ * Compute gradient norm backpropagated T steps: rho^t, clipped RNN with
+ * threshold tau, and LSTM additive cell-state highway (a fixed factor of 0.955 per step).
  */
 export function bpttLab({ rho = 0.85, steps = 30, clipTau = 2.0, clipping = false } = {}) {
   const rnn = [];
@@ -312,7 +312,7 @@ export function alphaBarAt(t, schedule = 'cosine') {
 
 /** Generate 72 points on a clean 2D spiral diffused to timestep t via q(z_t | x_0). */
 export function diffusionLab({ t = 250, schedule = 'cosine' } = {}) {
-  const rnd = mulberry32(77);
+  const rnd = createNoise(77);
   const ab = alphaBarAt(t, schedule);
   const sig = Math.sqrt(ab);
   const noi = Math.sqrt(Math.max(0, 1 - ab));

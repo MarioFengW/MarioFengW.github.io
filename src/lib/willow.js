@@ -7,6 +7,7 @@
 // mapped to cells by a scale, so one tree serves a wide hero and a phone.
 import { lattice } from './nebula';
 import { mixRgb } from './asciiShader';
+import STRANDS from '../data/willowStrands';
 
 export const WILLOW_GLYPHS = " .,:;'`-~=/\\|(l!_*+vxnowqdpbmO0Q&$%#";
 const CH = Object.create(null);
@@ -23,57 +24,68 @@ const DRIFT = pool("'`,~-*");
 export const WILLOW_PALETTES = {
   dark: {
     light: false,
-    shade: [140, 158, 255], // cool side of the crown: the desktop's accent
-    mist: [139, 139, 141], // outline
-    moss: [176, 182, 255], // lavender: the body of the crown
-    signal: [188, 208, 255], // sky blue, where the lamp reaches
-    core: [238, 241, 255], // cool white highlights
-    ink: [229, 230, 232],
+    // The four colours of the desktop wallpaper: blue in the shade on the right, olive in
+    // the middle, amber near the lamp on the left and cream on the brightest leaves.
+    shade: [128, 148, 174],
+    moss: [160, 162, 116],
+    signal: [191, 158, 107],
+    core: [217, 195, 165],
+    bark: [217, 195, 165],
+    mist: [130, 129, 125],
+    grass: [160, 162, 116],
   },
   light: {
     light: true,
-    shade: [84, 112, 168],
-    mist: [96, 102, 118],
-    moss: [43, 116, 69],
-    signal: [138, 79, 6],
-    core: [92, 52, 4],
-    ink: [74, 58, 38],
+    shade: [70, 92, 122],
+    moss: [88, 91, 44],
+    signal: [122, 90, 36],
+    core: [84, 62, 32],
+    bark: [92, 70, 44],
+    mist: [104, 103, 100],
+    grass: [88, 91, 44],
   },
 };
 
+const PALE = [240, 238, 230]; // the colour that the brightest strands lean to
 const TONES = 12; // steps of light along the leaf ramp
-const DIMS = 5; // steps of depth (alpha) per tone
+const DIMS = 7; // steps of depth (alpha) per tone
 const BARK_TONES = 8;
 export const BARK_SWATCH = TONES * DIMS;
+const GRASS_SWATCH = BARK_SWATCH + BARK_TONES;
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 function leafColor(p, light) {
-  const mid = mixRgb(p.moss, p.signal, 0.42);
-  const dark = mixRgb(p.shade, p.mist, 0.3);
-  if (light < 0.3) return mixRgb(dark, mid, light / 0.3);
-  if (light < 0.62) return mixRgb(mid, p.signal, (light - 0.3) / 0.32);
+  if (light < 0.3) return mixRgb(p.shade, p.moss, light / 0.3);
+  if (light < 0.62) return mixRgb(p.moss, p.signal, (light - 0.3) / 0.32);
   return mixRgb(p.signal, p.core, (light - 0.62) / 0.38);
 }
 
-/** Swatch colours: the leaf ramp (tone x depth), then the bark ramp. */
+/** Swatch colours: the leaf ramp (tone x depth), the bark ramp, then grass (depth only). */
 export function willowSwatches(p = WILLOW_PALETTES.dark) {
   const out = [];
   for (let tone = 0; tone < TONES; tone++) {
     const fg = leafColor(p, tone / (TONES - 1));
     for (let dim = 0; dim < DIMS; dim++) {
-      const a = (p.light ? 0.3 : 0.2) + ((p.light ? 0.65 : 0.8) * dim) / (DIMS - 1);
-      out.push({ fg, a, bg: fg, ba: a * 0.05 });
+      // Strands that stand out go pale and bright, the ones behind stay faint: that
+      // contrast, and not the hue, is what makes the crown read as in the wallpaper.
+      const k = dim / (DIMS - 1);
+      const lit = p.light ? fg : mixRgb(fg, PALE, 0.58 * k ** 3);
+      out.push({ fg: lit, a: (p.light ? 0.3 : 0.32) + (p.light ? 0.65 : 0.68) * k, bg: fg, ba: p.light ? 0.02 : 0.025 + 0.02 * k });
     }
   }
   for (let i = 0; i < BARK_TONES; i++) {
     const k = i / (BARK_TONES - 1);
-    const fg = mixRgb(p.mist, mixRgb(p.ink, p.signal, 0.42), 0.35 + 0.65 * k);
+    const fg = mixRgb(p.mist, p.bark, 0.35 + 0.65 * k);
     out.push({ fg, a: 0.25 + 0.72 * k, bg: fg, ba: 0.09 * k });
+  }
+  for (let dim = 0; dim < DIMS; dim++) {
+    out.push({ fg: p.grass, a: 0.24 + (0.7 * dim) / (DIMS - 1), bg: p.grass, ba: 0.03 });
   }
   return out;
 }
 
+const dimOf = (depth) => Math.min(DIMS - 1, Math.floor(clamp01(depth) * DIMS));
 const leafSwatch = (light, depth) =>
   Math.min(TONES - 1, Math.floor(clamp01(light) * TONES)) * DIMS + Math.min(DIMS - 1, Math.floor(clamp01(depth) * DIMS));
 
@@ -135,40 +147,33 @@ function bezier(points, t) {
   return p[0];
 }
 
-/** Grow the tree. `density` scales how many strands hang from each bough. */
-export function growWillow({ density = 1, seed = 1337 } = {}) {
-  const rnd = createRandom(seed);
-  const starts = [];
-  for (let i = 0; i < 64; i++) {
-    const angle = ((-176 + (i % 32) * 5.35 + rnd.normal(2.5)) * Math.PI) / 180;
-    const r = i < 32 ? rnd.range(0.86, 1.04) : rnd.range(0.42, 0.8);
-    const cos = Math.cos(angle);
-    const ex = FORK_X + cos * (cos < 0 ? 1010 : 800) * r;
-    const ey = FORK_Y - 40 + Math.sin(angle) * (cos < 0 ? 690 : 640) * r;
-    const mid =
-      Math.abs(cos) > 0.35
-        ? [FORK_X + (ex - FORK_X) * 0.35, ey - 40 - 90 * (1 - r)]
-        : [FORK_X + (ex - FORK_X) * 0.3, (FORK_Y + ey) / 2];
-    const bough = [[FORK_X, FORK_Y], [FORK_X + (ex - FORK_X) * 0.08, FORK_Y - 120], mid, [ex, ey]];
-    for (let k = 0; k <= 10; k++) {
-      const [bx, by] = bezier(bough, 0.42 + 0.058 * k);
-      const tx = bx + rnd.normal(34);
-      const ty = by + rnd.normal(22);
-      const z = rnd();
-      const tone = [-0.6, -0.38, -0.1, 0.12, 0.45][Math.floor(rnd() * 5)];
-      const count = Math.max(1, Math.round(rnd.range(9, 17) * density));
-      for (let n = 0; n < count; n++) {
-        starts.push([tx + rnd.normal(16), ty + rnd.normal(14), clamp01(z + rnd.normal(0.12)), tone]);
-      }
-    }
-  }
-  starts.sort((a, b) => a[2] - b[2]); // back to front
+const STRAND_BYTES = 9;
+const TONE_STEPS = [-0.6, -0.38, -0.1, 0.12, 0.45];
 
-  const strands = starts.map(([sx, sy, z, tone]) => {
-    const edge = (FORK_X - sx) / 980;
-    const steps = Math.floor((rnd.range(150, 400) * (1 - 0.25 * Math.abs(edge))) / STEP);
-    const lift = 0.35 + 1.15 * noise(sx / 420 + 3, sy / 420 + 9) + 0.18 * Math.max(0, edge);
-    let angle = (sx < FORK_X - 120 ? Math.PI + 0.75 : Math.PI / 2 - 0.9 + 0.9 * rnd()) + rnd.normal(0.2);
+/** Where each strand of the wallpaper hangs and how it leaves its bough (see willowStrands.js). */
+function readStrands(stride) {
+  const raw = atob(STRANDS);
+  const at = (i) => raw.charCodeAt(i);
+  const out = [];
+  for (let i = 0; i + STRAND_BYTES <= raw.length; i += STRAND_BYTES * stride) {
+    out.push({
+      x: (at(i) + at(i + 1) * 256) / 8,
+      y: (at(i + 2) + at(i + 3) * 256) / 8,
+      z: at(i + 4) / 255,
+      tone: TONE_STEPS[at(i + 5)],
+      steps: at(i + 6),
+      angle: (at(i + 7) / 255) * 5,
+      wind: (at(i + 8) / 255) * 2,
+    });
+  }
+  return out;
+}
+
+/** Grow the wallpaper's tree. `stride` keeps one strand in every so many, for small grids. */
+export function growWillow({ stride = 1, seed = 1337 } = {}) {
+  const rnd = createRandom(seed);
+  const strands = readStrands(Math.max(1, Math.round(stride))).map(({ x: sx, y: sy, z, tone, steps, angle: first, wind: lift }) => {
+    let angle = first;
     const cos = new Float32Array(steps);
     const sin = new Float32Array(steps);
     const lights = new Float32Array(steps); // -1 marks a gap in the strand
@@ -236,7 +241,7 @@ export function fitWillow(cols, rows, aspect) {
   const wide = cols / (rows * aspect) > 1.15 && cols > 120;
   const ground = wide ? Math.max(3, Math.round(rows * 0.09)) : 2;
   const byHeight = ((rows - ground - 1) * aspect) / (horizon - top);
-  const byWidth = (wide ? cols * 0.86 : cols * 1.04) / (right - left);
+  const byWidth = (wide ? cols * 0.8 : cols * 1.04) / (right - left);
   const kx = Math.min(byHeight, byWidth);
   const width = (right - left) * kx;
   return {
@@ -249,10 +254,10 @@ export function fitWillow(cols, rows, aspect) {
 }
 
 /** Everything that depends on the grid but not on time. */
-export function createWillowScene(cols, rows, aspect, tree = null) {
-  const view = fitWillow(cols, rows, aspect);
+export function createWillowScene(cols, rows, aspect, tree = null, place = null) {
+  const view = place || fitWillow(cols, rows, aspect);
   // Cells shrink the drawing: fewer strands are enough to fill a smaller tree.
-  const grown = tree || growWillow({ density: Math.min(0.34, Math.max(0.1, 0.34 * (view.kx / 0.1) ** 1.2)) });
+  const grown = tree || growWillow({ stride: view.kx > 0.085 ? 1 : view.kx > 0.055 ? 2 : 3 });
   const total = cols * rows;
   // Texture that never changes: per-cell grain, glyph family and the locks of the crown.
   const grain = new Float32Array(total);
@@ -274,13 +279,92 @@ export function createWillowScene(cols, rows, aspect, tree = null) {
     rows,
     view,
     ...grown,
-    trunk: bakeTrunk(cols, rows, view),
+    trunk: place ? [] : bakeTrunk(cols, rows, view),
     hits: new Float32Array(total),
     light: new Float32Array(total),
+    ink: new Float32Array(total),
+    near: new Float32Array(total),
     depth: new Float32Array(total),
     dirX: new Float32Array(total),
     dirY: new Float32Array(total),
   };
+}
+
+const BAND_SCALE = 0.07; // cells per scene unit: the size of the tree on a wide screen
+
+/**
+ * Branches of the same tree for the other sections. With `tip` (0..1, how far to the left
+ * it reaches) they hang from a bough that comes in from the right edge; without it, they
+ * hang from the top edge itself.
+ */
+export function createBandScene(cols, rows, aspect, { tip = null, seed = 7 } = {}) {
+  const rnd = createRandom(seed + cols);
+  const kx = BAND_SCALE;
+  const ky = kx / aspect;
+  // The lawn stays far below, so nothing of it is drawn.
+  const view = { kx, ky, ox: 0, oy: rows + 40 - SCENE.horizon * ky, aspect };
+  const wide = cols / kx;
+  const tall = rows / ky;
+  const topY = -view.oy / ky;
+  const at = (x, y) => [wide * x, topY + tall * y];
+  const span = tip === null ? 0 : 1 - tip;
+  const curve = [at(1.04, 0.34), at(1 - 0.3 * span, -0.04), at(1 - 0.68 * span, 0), at(tip ?? 0, 0.27)];
+  const strands = [];
+  const many = Math.round(cols * (tip === null ? 2.1 : 2.6 * span));
+  for (let n = 0; n < many; n++) {
+    const z = rnd();
+    let x;
+    let y;
+    let reach;
+    let place;
+    if (tip === null) {
+      place = 1 - rnd() ** 1.5 * (cols > 110 ? 0.62 : 0.8); // thick at the right edge, open on the left
+      [x, y] = [place * wide, topY - 12 * z];
+      reach = tall * (0.2 + 0.95 * noise((place * wide) / 150 + seed, 3)) * (0.35 + 0.65 * ((place - 0.3) / 0.7)) * rnd.range(0.55, 1);
+    } else {
+      const t = rnd() ** 1.15; // 0 at the edge of the screen, 1 at the tip
+      [x, y] = bezier(curve, t);
+      place = x / wide;
+      // Locks of different length, long by the edge and short at the tip.
+      reach = (topY + tall * 0.97 - y) * (1 - 0.62 * t) * (0.42 + 0.75 * noise(x / 120 + seed, 3)) * rnd.range(0.5, 1);
+    }
+    const steps = Math.max(3, Math.round(Math.min(reach, topY + tall - y) / STEP));
+    const cos = new Float32Array(steps);
+    const sin = new Float32Array(steps);
+    const lights = new Float32Array(steps);
+    // From a bough the leaves leave along it and then fall.
+    let angle = tip === null ? Math.PI / 2 + rnd.range(-0.1, 0.5) : Math.PI / 2 + rnd.range(-0.25, 1.1);
+    for (let k = 0; k < steps; k++) {
+      const f = k / steps;
+      angle += (Math.PI / 2 + 0.16 - angle) * 0.1 + 0.04 * Math.sin(k * 0.7 + n);
+      cos[k] = Math.cos(angle);
+      sin[k] = Math.sin(angle);
+      const clump = noise(x / 58 + 40, (k * STEP) / 90 + 7);
+      lights[k] = 1 - z > clump * 1.9 ? -1 : clamp01((1.25 - 1.15 * place) * (0.55 + 0.8 * clump) * (0.6 + 0.6 * f) * (1 + TONE_STEPS[n % 5]) * 1.25);
+    }
+    strands.push({ x, y, depth: 0.42 + 0.58 * z, steps, length: steps, cos, sin, lights, phase: rnd() * TAU });
+  }
+  const scene = createWillowScene(cols, rows, aspect, { strands, drift: [] }, view);
+  if (tip !== null) scene.trunk = bakeBough(cols, rows, view, curve);
+  return scene;
+}
+
+/** Cells of a bough that lies along `curve`, thick at its start. */
+function bakeBough(cols, rows, view, curve) {
+  const cells = new Map();
+  for (let i = 400; i >= 0; i--) {
+    const t = i / 400;
+    const [x, y] = bezier(curve, t);
+    const half = 1.15 * (1 - t) ** 0.8; // in rows
+    const cx = Math.floor(x * view.kx + view.ox);
+    for (let d = -half; d <= half + 0.01; d += 0.5) {
+      const cy = Math.floor(y * view.ky + view.oy + d);
+      if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) continue;
+      const shade = clamp01((0.62 - 0.3 * (d / (half || 1))) * (0.45 + 0.9 * noise(x / 40, d * 3 + 5)) * (1 - 0.35 * t));
+      cells.set(cy * cols + cx, [BARK[Math.min(BARK.length - 1, Math.floor(shade ** 0.8 * BARK.length))], BARK_SWATCH + Math.min(BARK_TONES - 1, Math.floor(shade * 1.1 * BARK_TONES))]);
+    }
+  }
+  return [...cells].map(([cell, [glyph, swatch]]) => [cell, glyph, swatch]);
 }
 
 function drawGrass(scene, phase, glyphs, swatches, mask) {
@@ -301,9 +385,10 @@ function drawGrass(scene, phase, glyphs, swatches, mask) {
       if (seed > 0.12 + li * 1.25 || (mask && mask[i] < 0.5)) continue;
       const set = GRASS[Math.floor(lattice(x + 31, y + 7) * GRASS.length)];
       glyphs[i] = set[Math.min(set.length - 1, Math.floor(clamp01(li + 0.55 * (wind - 0.5) + seed * 0.3) * set.length))];
-      // Lavender, with cool white tips where the lamp hits the first row.
+      // Moss, with frost tips where the lamp hits the first row.
       const tip = down < 1.5 && li > 0.75 && lattice(x + 5, y + 90) < li - 0.55;
-      swatches[i] = leafSwatch(tip ? 0.95 : 0.25 + 0.1 * li, 0.08 + li * 0.95 + 0.35 * (wind - 0.5));
+      const strength = 0.08 + li * 0.95 + 0.35 * (wind - 0.5);
+      swatches[i] = tip ? leafSwatch(0.95, strength) : GRASS_SWATCH + dimOf(strength);
     }
   }
 }
@@ -330,12 +415,39 @@ export function createWillowPlayer(scene, mask = null) {
   };
 }
 
+/** Mean of the drawn cells in a 5 x 5 window, in two passes. Empty cells do not count. */
+function average(from, to, cols, rows) {
+  const sums = new Float32Array(from.length);
+  const counts = new Float32Array(from.length);
+  for (let y = 0; y < rows; y++) {
+    let sum = 0;
+    let n = 0;
+    const row = y * cols;
+    for (let x = -2; x < cols; x++) {
+      const next = x + 2 < cols ? from[row + x + 2] : 0;
+      const old = x - 3 >= 0 ? from[row + x - 3] : 0;
+      sum += next - old;
+      n += (next > 0) - (old > 0);
+      if (x >= 0) { sums[row + x] = sum; counts[row + x] = n; }
+    }
+  }
+  for (let x = 0; x < cols; x++) {
+    let sum = 0;
+    let n = 0;
+    for (let y = -2; y < rows; y++) {
+      if (y + 2 < rows) { sum += sums[(y + 2) * cols + x]; n += counts[(y + 2) * cols + x]; }
+      if (y - 3 >= 0) { sum -= sums[(y - 3) * cols + x]; n -= counts[(y - 3) * cols + x]; }
+      if (y >= 0) to[y * cols + x] = n > 0 ? sum / n : 0;
+    }
+  }
+}
+
 /**
  * Write one frame (glyph 0 = empty). `mask` (0..1 per cell) opens the tree around
  * the copy: cells thin out as it falls and are empty at 0. Returns drawn cells.
  */
 export function renderWillow(scene, time, glyphs, swatches, mask = null) {
-  const { cols, rows, view, strands, hits, light, depth, dirX, dirY } = scene;
+  const { cols, rows, view, strands, hits, light, ink, near, depth, dirX, dirY } = scene;
   const { kx, ky, ox, oy } = view;
   const phase = ((time % LOOP_S) / LOOP_S) * TAU;
   glyphs.fill(0);
@@ -377,12 +489,18 @@ export function renderWillow(scene, time, glyphs, swatches, mask = null) {
       const keep = hits[i] > 0 ? 0.45 : 0; // strands in front cover those behind
       const add = 1 - keep;
       hits[i] += 1;
-      light[i] = light[i] * keep + s.lights[k] * glow * add;
+      // The brightest strand gives the cell its colour, wherever it hangs.
+      const l = s.lights[k] * glow;
+      light[i] += (l - light[i]) * (hits[i] === 1 ? 1 : l > light[i] ? 0.85 : 0.2);
       depth[i] = depth[i] * keep + own * add;
       dirX[i] = dirX[i] * keep + (dx * dx - dy * dy) * add;
       dirY[i] = dirY[i] * keep + 2 * dx * dy * add;
     }
   }
+
+  // How much each cell stands out from the ones around it, as the wallpaper does it.
+  for (let i = 0; i < hits.length; i++) ink[i] = hits[i] ? Math.min(1, 0.35 + 0.22 * hits[i]) * (0.25 + light[i]) * depth[i] * (0.6 + 0.4 * scene.lock[i]) : 0;
+  average(ink, near, cols, rows);
 
   let drawn = 0;
   for (let i = 0; i < hits.length; i++) {
@@ -390,17 +508,17 @@ export function renderWillow(scene, time, glyphs, swatches, mask = null) {
     const grain = scene.grain[i];
     if (mask && mask[i] < 0.08 + grain * 0.9) continue;
     // Thin spots stay nearly empty, so the crown reads as separate hanging locks.
-    const lock = depth[i] * scene.lock[i];
-    if (lock < 0.24 + 0.12 * grain) continue;
+    if (depth[i] * scene.lock[i] < 0.24 + 0.12 * grain) continue;
+    const rel = (ink[i] / Math.max(near[i], 0.02)) ** 1.25;
     // dirX, dirY hold the doubled angle: compare it with fixed cosines instead of atan2.
     const size = Math.sqrt(dirX[i] * dirX[i] + dirY[i] * dirY[i]);
-    const flat = dirX[i] > 0.75 * size;
-    const upright = dirX[i] < -0.71 * size;
+    const flat = dirX[i] > 0.94 * size;
+    const upright = dirX[i] < -0.72 * size;
     const set = flat ? 0 : upright ? 2 : dirY[i] < 0 ? 1 : 3;
-    const weight = clamp01(lock * 0.72 + Math.min(4, hits[i]) * 0.05 + (grain - 0.5) * 0.3);
+    const weight = clamp01((rel - 0.42) / 1.15 + (grain - 0.5) * 0.22 + 0.12);
     const glyphSet = (scene.alt[i] ? LEAF_ALT : LEAF)[set];
     glyphs[i] = glyphSet[Math.min(glyphSet.length - 1, Math.floor(weight * glyphSet.length))];
-    swatches[i] = leafSwatch(light[i], lock * 0.62 + light[i] * 0.6 - 0.04);
+    swatches[i] = leafSwatch(light[i], (rel - 0.35) * 0.72 + light[i] * 0.4);
   }
 
   for (const [cell, glyph, swatch] of scene.trunk) {

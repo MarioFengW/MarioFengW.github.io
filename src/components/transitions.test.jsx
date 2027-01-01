@@ -222,15 +222,15 @@ describe('Header active section', () => {
     render(
       <>
         <Header />
-        {['about', 'expertise', 'experience', 'projects', 'contact'].map((id) => <section key={id} id={id} />)}
+        {['projects', 'experience', 'notes', 'contact'].map((id) => <section key={id} id={id} />)}
       </>
     );
     const observer = io.instances[io.instances.length - 1];
-    expect(observer.targets).toHaveLength(5);
+    expect(observer.targets).toHaveLength(4);
 
     act(() => observer.callback([{ target: document.getElementById('projects'), isIntersecting: true }]));
     expect(screen.getByRole('link', { name: 'projects' })).toHaveAttribute('aria-current', 'location');
-    expect(screen.getByRole('link', { name: 'about' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'experience' })).not.toHaveAttribute('aria-current');
 
     act(() => observer.callback([
       { target: document.getElementById('projects'), isIntersecting: false },
@@ -251,7 +251,7 @@ describe('Header active section', () => {
     delete window.IntersectionObserver;
     try {
       render(<Header />);
-      expect(screen.getByRole('link', { name: 'about' })).not.toHaveAttribute('aria-current');
+      expect(screen.getByRole('link', { name: 'projects' })).not.toHaveAttribute('aria-current');
     } finally {
       window.IntersectionObserver = original;
     }

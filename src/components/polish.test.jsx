@@ -45,13 +45,13 @@ describe('Header polish', () => {
   it('clears the current section once the page is back at the top', () => {
     const io = mockIntersectionObserver();
     const about = document.createElement('section');
-    about.id = 'about';
+    about.id = 'projects';
     document.body.appendChild(about);
     try {
       render(<Header />);
       const nav = screen.getByRole('navigation', { name: 'Primary' });
       act(() => io.trigger(true));
-      expect(within(nav).getByRole('link', { name: 'about' })).toHaveAttribute('aria-current', 'location');
+      expect(within(nav).getByRole('link', { name: 'projects' })).toHaveAttribute('aria-current', 'location');
 
       vi.stubGlobal('scrollY', 0);
       act(() => {

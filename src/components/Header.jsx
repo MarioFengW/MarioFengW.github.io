@@ -4,7 +4,7 @@ import ThemeToggle from './ThemeToggle';
 import MotionToggle from './MotionToggle';
 import { openCommandPalette } from './CommandPalette';
 
-export const navItems = ['about', 'expertise', 'experience', 'projects', 'contact'];
+export const navItems = ['projects', 'experience', 'notes', 'contact'];
 
 /**
  * Tracks which section is in the reading zone (a band just under the header).

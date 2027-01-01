@@ -5,11 +5,10 @@ import { experience, profile, projects } from '../data/content';
 export const PALETTE_OPEN_EVENT = 'palette:open';
 
 export const COMMANDS = [
-  { id: 'about', label: 'about', desc: 'Jump to About & live Guadalajara weather', group: 'navigate' },
-  { id: 'expertise', label: 'expertise', desc: 'Jump to ML, Full-Stack & Cloud pipeline', group: 'navigate' },
+  { id: 'notes', label: 'notes', desc: 'Jump to the machine-learning notes', group: 'navigate' },
   { id: 'experience', label: 'experience', desc: 'Jump to Experience timeline', group: 'navigate' },
   { id: 'projects', label: 'projects', desc: 'Jump to Selected projects', group: 'navigate' },
-  { id: 'research', label: 'research', desc: 'Open interactive ML & Research Notebook (/research)', group: 'navigate' },
+  { id: 'research', label: 'research', desc: 'Open the notes page (/research)', group: 'navigate' },
   { id: 'contact', label: 'contact', desc: 'Jump to Get in touch & mail composer', group: 'navigate' },
   { id: 'ls projects', label: 'ls projects', desc: 'Print all shipped projects & roles here', group: 'shell' },
   { id: 'cat multiview', label: 'cat multiview', desc: 'Print MultiView IoT research results', group: 'shell' },
@@ -41,8 +40,7 @@ export function runCommand(raw, actions = {}) {
   if (!input) return { output: [] };
 
   const navMap = {
-    about: '#about',
-    expertise: '#expertise',
+    notes: '#notes',
     experience: '#experience',
     projects: '#projects',
     contact: '#contact',
@@ -105,7 +103,7 @@ export function runCommand(raw, actions = {}) {
   if (input === 'help' || input === '?') {
     return {
       output: [
-        'navigate : about · expertise · experience · projects · research · contact',
+        'navigate : projects · experience · notes · research · contact',
         'shell    : ls projects · cat multiview · whoami · clear',
         'actions  : theme · ascii · copy · resume · llms',
       ],

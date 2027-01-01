@@ -3,7 +3,7 @@
 > Computer Science student at Tecnológico de Monterrey (GPA 97/100), returning from an exchange semester at National Taiwan University (CSIE, Fall 2026). Building machine-learning & robotics models and the full-stack, cloud-deployed systems around them.
 
 - Website: https://mariofengw.github.io/
-- Research notebook: https://mariofengw.github.io/research/
+- Notes: https://mariofengw.github.io/research/
 - Structured JSON: https://mariofengw.github.io/data.json
 - Resume PDF: https://mariofengw.github.io/Mario_Feng_Wu_Resume.pdf
 - GitHub: https://github.com/MarioFengW
@@ -14,18 +14,19 @@
 
 ## Education
 - Tecnológico de Monterrey (ITESM) — B.S. in Computer Science and Technology (Aug 2023 – Jun 2027), GPA: 97/100.
-- National Taiwan University (NTU) — Exchange Program, College of EECS / CSIE (Aug 2026 – Dec 2026): Parallel Programming (PP), Robot Perception & Learning (RPL), Software-Defined Vehicles (MSDV), Artificial Intelligence & Intelligent Medicine (AIIM), Machine Learning.
+- National Taiwan University (NTU) — Exchange Program, College of EECS / CSIE (Aug 2026 – Dec 2026): parallel programming, robotics, software-defined vehicles, AI in medicine and machine learning.
 
 ## Research
-1. MultiView Stacking for IoT Intrusion Detection (ITESM Next-Gen Scientist, Jan 2026 – Ongoing, manuscript in prep)
+1. MultiView Stacking for IoT Intrusion Detection (ITESM Next-Gen Scientist, Jan 2026 – Ongoing, submitted to a journal)
    - Dataset: CIC IoT-DIAD 2024 (27.8M+ flows). Four semantic feature views, one Random Forest each, Random Forest meta-learner with 3-fold CV and undersampling + SMOTE inside folds.
    - Results: Beats single-model baseline in 20/20 paired partitions — 82.56% vs 80.79% F1-Macro (+1.77 pp), 90.18% accuracy, with ablations and LightGBM/stacking controls.
-2. Copy or Keep? Cost-Aware KV-Cache Compaction Across Commodity GPUs (NTU Parallel Programming MiniConf 2026, Paper 35)
+2. Copy or Keep? Cost-Aware KV-Cache Compaction Across Commodity GPUs (team paper, National Taiwan University, 2026)
    - Repo: https://github.com/squarejellyfish/pp-final
    - Results: Qwen3-8B / FlashInfer FA2 across RTX 3090, 4090, 5070 Ti. Compact beats Masked 1.66–3.73x at H=64 (RTX 4090), 1.79–3.79x (RTX 5070 Ti), 1.18–3.70x (RTX 3090). Keep-Indexed runs at 0.43x of Compact at H=1 and 0.97x at H=64 (RTX 4090). Cost controller decides in 0.47 ms and scales at 94.4%–98.1% on 2x RTX 3090.
-3. Who Leads? Zero-Shot Coordination & Bimanual Handover (NTU CSIE Robot Perception & Learning, Fall 2026)
+3. Who Leads? Zero-Shot Coordination & Bimanual Handover (team of four, National Taiwan University, 2026, simulation)
    - Repo: https://github.com/MarioFengW/who-leads
-   - Results: Mario's imitation-learning handover study (900 trials/condition) improves success from 7% to 95% (waiting giver) and 31% to 91% (approaching giver). Team two-robot carrying arena (107,520 trips) reaches 83% / 66% / 44% zero-shot success across 1 / 4 / 8 obstacles.
+   - Whole project: two robots carry a 1.8 m bar without messages or a chosen leader. Two designs trained apart reach 83% / 66% / 44% success the first time they meet, with 1 / 4 / 8 obstacles (arena of 107,520 trips).
+   - Mario's part: the handover study (900 trials/condition). Varied training partners raise success from 7% to 95% (waiting giver) and 31% to 91% (approaching giver); with late givers it falls from 90% to 78%.
 4. Real-Time Tomato Defect Detection (ITESM, Sep 2024 – Nov 2024, Dr. Saul Cuen Rochin)
    - Mask R-CNN reaching 90% detection rate across 250+ annotated and augmented tomato images.
 
@@ -34,7 +35,7 @@
 - Hack2Dawn (Feb–May 2026): PawnGuard CTF website for 70 participants (Next.js, React, TypeScript, TailwindCSS). https://hack.pawnguard.org
 - In & Out (Aug–Dec 2025): Banco de Alimentos Jalisco mobile logistics (React Native, Expo, TypeScript, Supabase Realtime, 7-state lifecycle, automatic vehicle assignment). https://github.com/JRV-XVI/in-and-out
 - Connect the Schools (Feb–Jun 2025): Mexicanos Primero Jalisco platform for 3,000+ schools across 8+ categories (React, Node.js, PostgreSQL, Knex). https://github.com/JRV-XVI/connect-the-schools
-- AutoSDV / MSDV (Fall 2026): ROS 2 & Autoware autonomous vehicle labs (GLIM 3D mapping, NDT localization, LiDAR-camera calibration, Speed PID). https://github.com/MarioFengW/AutoSDV
+- AutoSDV (Aug–Dec 2026): small real autonomous car, ROS 2 & Autoware. 100 m on its own in 111 s with parking, U-turn, waiting for an obstacle and a sprint. Team lead of four. https://github.com/MarioFengW/AutoSDV
 - Route Planning & Emergency Voronoi: KD-Tree, BFS/DFS/UCS/IDDFS/A* on OpenStreetMap + Voronoi hospital routing. https://github.com/MarioFengW/route-planning
 - Data Structures & Algorithms (C++17): 20 consolidated repos + SFML visualizer. https://github.com/MarioFengW/data-structures-algorithms
 - Submerged Territories: Vue 3 + Three.js + Express 3D museum. https://github.com/MarioFengW/submerged-territories
@@ -44,3 +45,29 @@
 - Amco International — Data Analyst Intern (Nov 2024 – May 2025): Make.com automation across 10 events, ChatGPT workflow (10+ assets/event), Mailchimp campaigns to 45,000+ contacts.
 - PawnGuard — Board of Directors (Sep 2025 – Jun 2026).
 - Guadalahacks & TECoding — Board of Directors (Jun 2024 – Dec 2025).
+
+## Project pages
+- https://mariofengw.github.io/work/copy-or-keep/
+- https://mariofengw.github.io/work/who-leads/
+- https://mariofengw.github.io/work/multiview/
+- https://mariofengw.github.io/work/autosdv/
+- https://mariofengw.github.io/work/forgetask/
+- https://mariofengw.github.io/work/hack2dawn/
+- https://mariofengw.github.io/work/in-and-out/
+- https://mariofengw.github.io/work/connect-the-schools/
+
+## Machine learning notes, each with an interactive figure
+- Gradient descent: https://mariofengw.github.io/research/#gradient-descent
+- Bias and variance: https://mariofengw.github.io/research/#ridge
+- Nearest neighbours: https://mariofengw.github.io/research/#neighbours
+- Decision trees: https://mariofengw.github.io/research/#trees
+- Mixtures: https://mariofengw.github.io/research/#gmm-em
+- Principal components: https://mariofengw.github.io/research/#components
+- Convolution: https://mariofengw.github.io/research/#convolution
+- Diffusion: https://mariofengw.github.io/research/#diffusion
+- Long memories: https://mariofengw.github.io/research/#bptt
+- Attention: https://mariofengw.github.io/research/#attention
+- Fewer bits: https://mariofengw.github.io/research/#bits
+- When a copy pays for itself: https://mariofengw.github.io/research/#break-even
+- Where to draw the line: https://mariofengw.github.io/research/#threshold
+- Learning by reward: https://mariofengw.github.io/research/#reward

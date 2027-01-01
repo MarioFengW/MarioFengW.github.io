@@ -5,8 +5,10 @@
 // sprite atlas pipeline. Pure functions only (no DOM).
 import { lattice } from './nebula';
 import { mixRgb } from './asciiShader';
+import results from '../data/results.json';
 import { createRandom, gust, LOOP_S, WILLOW_GLYPHS } from './willow';
 
+const drivePath = results.drive;
 export const MONET_GLYPHS = WILLOW_GLYPHS;
 const CH = Object.create(null);
 for (let i = 0; i < MONET_GLYPHS.length; i++) CH[MONET_GLYPHS[i]] = i;
@@ -35,32 +37,38 @@ const DAB = pool(".,'`~;:*");
 const BARK = pool(':;vxnowqdpbmO0Q&$%#');
 const DRIFT = pool("'`,~-*");
 
+// The "willow" palette of the wallpaper (see WILLOW_PALETTES). Cool strokes run from deep
+// leaf to frost; warm ones from bark to straw, with amber in between.
 export const MONET_PALETTES = {
   dark: {
     light: false,
-    // Luminous twilight harmony — matched 1-to-1 with WILLOW_PALETTES & Caelestia tokens.
-    shadow: [118, 138, 232],   // deep periwinkle shadow
-    mist: [139, 139, 141],     // twilight silver fog
-    water: [142, 212, 250],    // luminous aqua-sky (--ok)
-    lilac: [180, 186, 255],    // willow lavender body
-    blossom: [212, 196, 255],  // bright Monet rose-lilac (--signal)
-    moon: [244, 246, 255],     // crisp moonlight specular white
-    signal: [204, 188, 255],   // WebGL2 lantern tint
-    core: [244, 246, 255],     // WebGL2 lantern highlight
-    ink: [222, 224, 240],
+    shadow: [128, 148, 174],
+    mist: [130, 129, 125],
+    water: [128, 148, 174],
+    lilac: [128, 148, 174],
+    earth: [217, 195, 165],
+    blossom: [191, 158, 107],
+    moon: [217, 195, 165],
+    straw: [191, 158, 107],
+    grass: [160, 162, 116],
+    signal: [191, 158, 107],
+    core: [217, 195, 165],
+    ink: [217, 195, 165],
   },
   light: {
     light: true,
-    // Giverny morning on warm paper — matched with :root[data-theme='light'].
-    shadow: [47, 83, 137],     // Prussian water blue (--accent)
-    mist: [96, 102, 118],      // slate mist
-    water: [43, 116, 69],      // Giverny willow-green (--ok)
-    lilac: [78, 96, 140],      // soft iris slate
-    blossom: [138, 79, 6],     // warm Monet ochre (--signal)
-    moon: [92, 52, 4],         // deep warm ink highlight
-    signal: [138, 79, 6],      // WebGL2 lantern tint
-    core: [92, 52, 4],         // WebGL2 lantern highlight
-    ink: [74, 58, 38],
+    shadow: [70, 92, 122],
+    mist: [104, 103, 100],
+    water: [70, 92, 122],
+    lilac: [70, 92, 122],
+    earth: [84, 62, 32],
+    blossom: [122, 90, 36],
+    moon: [84, 62, 32],
+    straw: [122, 90, 36],
+    grass: [88, 91, 44],
+    signal: [122, 90, 36],
+    core: [84, 62, 32],
+    ink: [84, 62, 32],
   },
 };
 
@@ -69,6 +77,7 @@ const DIMS = 4;       // depth/alpha steps per tone
 const WARM_BANDS = 2; // 0 = cool willow/twilight, 1 = warm moonlight/blossom
 const STRUCT_TONES = 8;
 export const STRUCT_SWATCH = WARM_BANDS * TONES * DIMS;
+const GRASS_SWATCH = STRUCT_SWATCH + STRUCT_TONES;
 export const MONET_FPS = 12;
 export const MONET_LOOP_S = LOOP_S; // seamless 12 s wind loop matching willow.js
 
@@ -102,13 +111,13 @@ function brokenColor(p, light, warm) {
     if (light < 0.64) return mixRgb(mid, p.water, (light - 0.3) / 0.34);
     return mixRgb(p.water, p.moon, (light - 0.64) / 0.36);
   }
-  const dark = mixRgb(p.shadow, p.lilac, 0.5);
-  if (light < 0.32) return mixRgb(dark, p.lilac, light / 0.32);
-  if (light < 0.66) return mixRgb(p.lilac, p.blossom, (light - 0.32) / 0.34);
-  return mixRgb(p.blossom, p.moon, (light - 0.66) / 0.34);
+  const dark = mixRgb(p.mist, p.earth, 0.4);
+  if (light < 0.4) return mixRgb(dark, p.earth, light / 0.4);
+  if (light < 0.72) return mixRgb(p.earth, p.blossom, (light - 0.4) / 0.32);
+  return mixRgb(p.blossom, p.straw, (light - 0.72) / 0.28);
 }
 
-/** 88 painterly swatches: cool & warm tonal ramps (tone x depth) + sculpted bark/stone ramp. */
+/** Cool and warm ramps (tone x depth), the ramp of solid things, and grass (depth only). */
 export function monetSwatches(p = MONET_PALETTES.dark) {
   const out = [];
   for (let warm = 0; warm < WARM_BANDS; warm++) {
@@ -122,9 +131,10 @@ export function monetSwatches(p = MONET_PALETTES.dark) {
   }
   for (let i = 0; i < STRUCT_TONES; i++) {
     const k = i / (STRUCT_TONES - 1);
-    const fg = mixRgb(p.mist, mixRgb(p.ink, p.signal, 0.44), 0.34 + 0.66 * k);
+    const fg = mixRgb(p.mist, p.ink, 0.34 + 0.66 * k);
     out.push({ fg, a: 0.26 + 0.72 * k, bg: fg, ba: 0.08 * k });
   }
+  for (let dim = 0; dim < DIMS; dim++) out.push({ fg: p.grass, a: 0.26 + (0.7 * dim) / (DIMS - 1), bg: p.grass, ba: 0.03 });
   return out;
 }
 
@@ -420,99 +430,6 @@ function drawWillowStrands(c, strands, phase) {
 }
 
 /**
- * Grow a lush Japanese windswept black pine with curved sculpted trunk and
- * full layered needle boughs lit with high-contrast moonlight chiaroscuro.
- */
-function growPineTree(cols, rows, {
-  seed = 77,
-  baseX,
-  baseY,
-  topX,
-  topY,
-  lean = 1,
-  spread = cols * 0.16,
-  lampX = cols * 0.5,
-  lampY = rows * 0.35,
-  warm = 0.14,
-}) {
-  const rnd = createRandom(seed);
-  const midX = (baseX + topX) * 0.5 + lean * spread * 0.26;
-  const midY = (baseY + topY) * 0.52;
-  const trunk = [
-    [baseX, baseY],
-    [baseX + lean * spread * 0.1, baseY - (baseY - topY) * 0.28],
-    [midX, midY],
-    [topX, topY],
-  ];
-
-  const pads = [];
-  const tiers = 8;
-  for (let t = 0; t < tiers; t++) {
-    const f = 0.34 + (t / (tiers - 1)) * 0.66;
-    const [bx, by] = bezier(trunk, f);
-    const side = t === tiers - 1 ? 0 : t % 2 === 0 ? lean : -lean * 0.78;
-    const reach = spread * (1.28 - 0.52 * (t / tiers)) * (0.78 + 0.32 * rnd());
-    const tipX = bx + side * reach;
-    const tipY = by - (1.4 + rnd() * 1.6) + (t === tiers - 1 ? -1.8 : 0);
-    const bough = [[bx, by], [(bx + tipX) * 0.5, by + 0.6], [tipX, tipY]];
-    const subPads = 4 + (t < 4 ? 2 : 1);
-    for (let p = 0; p < subPads; p++) {
-      const pf = 0.34 + (p / Math.max(1, subPads - 1)) * 0.66;
-      const [px, py] = bezier(bough, pf);
-      const z = rnd();
-      pads.push({
-        x: px + rnd.normal(1.8),
-        y: py + rnd.normal(0.6),
-        rx: (3.6 + rnd() * 3.4) * (1.14 - 0.24 * f),
-        ry: (1.7 + rnd() * 1.2) * (1.08 - 0.18 * f),
-        z,
-        lit: clamp01(0.32 + 0.88 * lampGlow(px, py, lampX, lampY, spread * 1.5, rows * 0.36) + 0.24 * (1 - f)),
-        phase: rnd() * TAU,
-        bough,
-        warm,
-      });
-    }
-  }
-  pads.sort((a, b) => a.z - b.z);
-  return { trunk, pads, baseW: Math.max(1.6, spread * 0.11) };
-}
-
-function drawPineTree(c, pine, phase, lightSide = -1) {
-  const seen = new Set();
-  for (const pad of pine.pads) {
-    if (!seen.has(pad.bough)) {
-      seen.add(pad.bough);
-      strokeBezier(c, pad.bough, 18, { light: 0.56, depth: 0.72, warm: 0.12, width: 1.1 });
-    }
-  }
-  paintSculptedLimb(c, pine.trunk, (f) => pine.baseW * (1 - 0.72 * f), { steps: 64, lightSide, tone: 0.94 });
-  for (const pad of pine.pads) {
-    const sway = (gust(pad.x * 14, pad.y * 20, phase) - 0.5) * 1.25;
-    const cx = pad.x + sway;
-    const cy = pad.y + Math.sin(phase * 2 + pad.phase) * 0.18;
-    const x0 = Math.max(0, Math.floor(cx - pad.rx - 1));
-    const x1 = Math.min(c.cols - 1, Math.ceil(cx + pad.rx + 1));
-    const y0 = Math.max(0, Math.floor(cy - pad.ry - 1));
-    const y1 = Math.min(c.rows - 1, Math.ceil(cy + pad.ry + 1));
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
-        const nx = (x - cx) / pad.rx;
-        const ny = (y - cy) / pad.ry;
-        const dome = ny > 0.28 ? ny * 1.55 : ny;
-        const r2 = nx * nx + dome * dome;
-        if (r2 > 1.04) continue;
-        const clump = noise(x * 0.34 + pad.phase, y * 0.44 + 3);
-        if (r2 > 0.58 && clump < 0.35) continue;
-        const topEdge = clamp01(0.68 - ny * 0.5);
-        const l = clamp01(pad.lit * (0.62 + 0.58 * topEdge) * (0.74 + 0.42 * clump) * (0.68 + 0.38 * pad.z));
-        const d = clamp01((0.58 + 0.42 * pad.z) * (1 - 0.32 * r2));
-        deposit(c, x, y, 1, -nx * 0.42 + sway * 0.18, l, d, pad.warm + (topEdge > 0.72 ? 0.26 : 0), 0);
-      }
-    }
-  }
-}
-
-/**
  * Shanshui (ink-wash) twilight mountain silhouette: crisp moonlight-kissed
  * crests dissolving into pure black valley mist at the base.
  */
@@ -676,7 +593,8 @@ function resolveCanvas(c, glyphs, swatches, mask, phase, drifters = null) {
     if (kind[i] === 2) {
       const set = GRASS[Math.floor(lattice((i % cols) + 31, ((i / cols) | 0) + 7) * GRASS.length)];
       glyphs[i] = set[Math.min(set.length - 1, Math.floor(clamp01(light[i] * 0.86 + g * 0.24) * set.length))];
-      swatches[i] = pickSwatch(light[i], lk * 0.74 + light[i] * 0.38, warm[i] > 0.5 ? 1 : 0);
+      const strength = lk * 0.74 + light[i] * 0.38;
+      swatches[i] = warm[i] > 0.5 ? pickSwatch(light[i], strength, 1) : GRASS_SWATCH + Math.min(DIMS - 1, Math.floor(clamp01(strength) * DIMS));
       continue;
     }
 
@@ -747,7 +665,7 @@ function makeDrifters(seed, count, uRange, vRange) {
 const DRIFT_WIDE = makeDrifters(101, 26, [0.05, 0.97], [0.14, 0.84]);
 const DRIFT_RIGHT = makeDrifters(202, 22, [0.54, 0.97], [0.14, 0.82]);
 
-// -------------------------------------------------- 14 Gallery-grade ASCII paintings
+// -------------------------------------------------- Landscapes
 
 /** 1. Expertise · ML & AI + /research/ — Giverny Lotus Pond & Sweeping Willow Dome. */
 function paintNympheas(c, phase) {
@@ -1004,58 +922,6 @@ function paintLighthouse(c, phase) {
   return DRIFT_RIGHT;
 }
 
-/** 6. Experience · Amco International — Twilight Rain & Expanding Moonlit Ripples. */
-function paintRipples(c, phase) {
-  const { cols, rows } = c;
-  const x0 = cols * 0.53;
-  const x1 = cols * 0.98;
-  const pondY = rows * 0.52;
-  const cx = cols * 0.76;
-  const cy = rows * 0.72;
-
-  paintMoon(c, cols * 0.85, rows * 0.2, Math.max(3.6, cols * 0.028), { warm: 0.9, crescent: true });
-  paintMoonlitWater(c, x0, x1, pondY, rows * 0.94, phase, {
-    moonX: cols * 0.85, moonSpread: cols * 0.07, ambient: 0.16, warm: 0.12,
-  });
-
-  // Crisp, vivid slanting twilight rain streaks falling cleanly against black sky.
-  const drops = getCached(c, 'ripples-rain', () => {
-    const rnd = createRandom(606);
-    return Array.from({ length: 64 }, () => [rnd.range(x0 + 2, x1 - 1), rnd(), rnd.range(4.2, 8.5), rnd.range(0.58, 0.96)]);
-  });
-  const fall = phase / TAU;
-  for (let d = 0; d < drops.length; d++) {
-    const [dx0, v0, len, br] = drops[d];
-    const yHead = rows * 0.08 + ((v0 + fall * 2) % 1) * (pondY - rows * 0.02);
-    for (let k = 0; k < len; k++) {
-      const f = k / len;
-      deposit(c, dx0 - k * 0.34, yHead - k * 0.68, -0.34, -1.36, clamp01(br * (1 - f * 0.52)), clamp01(0.84 * (1 - f * 0.45)), 0.12, 0);
-    }
-  }
-
-  // Large, bright shimmering concentric ripples expanding across the calm dark pond!
-  const centers = [
-    { x: cx, y: cy, scale: 1.25, offset: 0 },
-    { x: cols * 0.63, y: rows * 0.64, scale: 0.78, offset: 0.33 },
-    { x: cols * 0.88, y: rows * 0.8, scale: 0.82, offset: 0.66 },
-  ];
-  centers.forEach((ct) => {
-    for (let r = 0; r < 3; r++) {
-      const k = (r / 3 + fall + ct.offset) % 1;
-      const rx = cols * 0.15 * ct.scale * (0.14 + 0.86 * k);
-      const ry = (rx / ASPECT) * 0.45;
-      const fade = (1 - k) * Math.min(1, k * 5);
-      const segs = 44;
-      for (let s = 0; s < segs; s++) {
-        const a = (s / segs) * TAU;
-        const glint = 0.68 + 0.32 * Math.sin(a * 2 - phase * 2);
-        deposit(c, ct.x + Math.cos(a) * rx, ct.y + Math.sin(a) * ry, -Math.sin(a) * rx, Math.cos(a) * ry * ASPECT, clamp01((0.58 + 0.44 * fade) * glint), clamp01(0.96 * fade), k < 0.42 ? 0.84 : 0.18, 0);
-      }
-    }
-  });
-  return DRIFT_RIGHT;
-}
-
 /** 7. Experience · Tomato CV — Sweeping Bonsai Orchard Bough & Luminous Fruit. */
 function paintBotanicalVine(c, phase) {
   const { cols, rows } = c;
@@ -1125,372 +991,290 @@ function paintBotanicalVine(c, phase) {
   return DRIFT_RIGHT;
 }
 
-/** 8. Project · Copy or Keep? — Terraced Shanshui Waterfall & Luminous Mist Pool. */
-function paintReflections(c, phase) {
-  const { cols, rows } = c;
-  const x0 = cols * 0.54;
-  const x1 = cols * 0.98;
-  const poolY = rows * 0.76;
+// ------------------------------------------------ Project scenes: each one shows its project
+//
+// They are laid out on a square stage 100 units wide, so shapes keep their proportions on
+// any screen. `X` and `Y` turn stage units into cells; one unit is `s` columns or `s / ASPECT` rows.
 
-  // Dramatic sloped misty mountain cliff framing the right edge.
-  const cliff = (x) => {
-    const u = clamp01((x - x0) / Math.max(1, x1 - x0));
-    const peak = Math.exp(-(((u - 0.78) / 0.34) ** 2)) * 0.56;
-    return poolY - rows * (0.04 + peak + 0.03 * Math.sin(u * 14));
-  };
-  paintMountainLayer(c, x0 + 4, x1, poolY, cliff, { light: 0.64, depth: 0.74, warm: 0.14, lightSide: -1, mistBand: 0.36 });
+function stage(c) {
+  const x0 = c.cols * 0.555;
+  const s = Math.min((c.cols * 0.425) / 100, (c.rows * 0.86 * ASPECT) / 100);
+  const left = x0 + (c.cols * 0.425 - 100 * s) / 2;
+  const top = c.rows * 0.53 - (50 * s) / ASPECT;
+  return { s, X: (u) => left + u * s, Y: (v) => top + (v * s) / ASPECT };
+}
 
-  // Scattered gentle upper streams entering from left, compacting into 3 silky cascading ribbons!
+/** Solid block lit from the left, in the willow trunk's shading. */
+function block(c, st, u, v, w, h, tone = 1) {
+  const [x0, x1, y0, y1] = [st.X(u), st.X(u + w), st.Y(v), st.Y(v + h)].map(Math.round);
+  for (let y = y0; y < Math.max(y1, y0 + 1); y++) {
+    for (let x = x0; x < Math.max(x1, x0 + 1); x++) {
+      const across = (x - x0) / Math.max(1, x1 - x0);
+      depositBark(c, x, y, tone * (0.95 - 0.55 * across) * (0.62 + 0.55 * noise(x * 0.3 + 5, y * 0.4)));
+    }
+  }
+}
+
+/** Solid ball or wheel. */
+function ball(c, st, u, v, r, tone = 1) {
+  const [cx, cy, rx, ry] = [st.X(u), st.Y(v), r * st.s, (r * st.s) / ASPECT];
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) {
+    for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      const nx = (x - cx) / rx;
+      const ny = (y - cy) / ry;
+      if (nx * nx + ny * ny > 1) continue;
+      depositBark(c, x, y, tone * clamp01(0.62 - 0.36 * nx - 0.3 * ny) * (0.72 + 0.4 * noise(x * 0.3, y * 0.4)));
+    }
+  }
+}
+
+/** Bright stroke through stage points. */
+function rule(c, st, points, { light = 0.86, depth = 0.92, warm = 0.1, width = 1.2, ...rest } = {}) {
+  const cells = points.map(([u, v]) => [st.X(u), st.Y(v)]);
+  for (let i = 1; i < cells.length; i++) {
+    const steps = Math.max(2, Math.ceil(Math.hypot(cells[i][0] - cells[i - 1][0], cells[i][1] - cells[i - 1][1]) * 1.6));
+    strokeBezier(c, [cells[i - 1], cells[i]], steps, { light, depth: depth * 1.4, warm, width, ...rest });
+  }
+}
+
+const frameOf = (u, v, w, h) => [[u, v], [u + w, v], [u + w, v + h], [u, v + h], [u, v]];
+
+/** Flat lit panel (a window, a card, a memory page). */
+function panel(c, st, u, v, w, h, { light = 0.8, depth = 0.95, warm = 0.9, kind = 1 } = {}) {
+  const [x0, x1, y0, y1] = [st.X(u), st.X(u + w), st.Y(v), st.Y(v + h)].map(Math.round);
+  for (let y = Math.max(0, y0); y < Math.min(c.rows, Math.max(y1, y0 + 1)); y++) {
+    for (let x = Math.max(0, x0); x < Math.min(c.cols, Math.max(x1, x0 + 1)); x++) {
+      c.hits[y * c.cols + x] = 0; // panels sit in front of what is already there
+      if (depth <= 0) continue;
+      deposit(c, x, y, 1, 0, clamp01(light * (0.8 + 0.35 * noise(x * 0.4, y * 0.6))), depth, warm, kind);
+    }
+  }
+}
+
+const ease = (v) => {
+  const k = clamp01(v);
+  return k * k * (3 - 2 * k);
+};
+
+// 16 of 40 pages survive; the rest of the memory is left empty.
+const PAGES = [0, 3, 4, 9, 11, 14, 17, 18, 22, 25, 27, 30, 31, 34, 37, 39].map((slot, i) => ({
+  from: [slot % 8, Math.floor(slot / 8)],
+  to: [i % 8, Math.floor(i / 8)],
+  wait: i / 16,
+}));
+
+/** Amco: one campaign turns into a stream of letters. */
+function paintMail(c, phase) {
+  const st = stage(c);
+  const letters = Array.from({ length: 11 }, (_, i) => {
+    const f = ((phase / TAU) * 2 + i / 11) % 1;
+    const a = -Math.PI / 2 + (((i * 7) % 11) / 10 - 0.5) * 2.1;
+    const r = 14 + 74 * f;
+    return { f, u: 50 + r * Math.cos(a), v: 88 + r * Math.sin(a), w: 7 + 15 * f };
+  }).sort((p, q) => p.f - q.f);
+  letters.forEach(({ f, u, v, w }) => {
+    const h = w * 0.64;
+    const fade = ease(f / 0.12) * ease((1 - f) / 0.16);
+    const [x, y] = [u - w / 2, v - h / 2];
+    if (fade < 0.2) return;
+    panel(c, st, x, y, w, h, { depth: 0 });
+    rule(c, st, frameOf(x, y, w, h), { light: 0.55 + 0.4 * f, depth: fade, width: 1 });
+    rule(c, st, [[x, y], [u, y + h * 0.55], [x + w, y]], { light: 0.95, depth: fade, warm: 0.95, width: 1 });
+  });
+  block(c, st, 34, 86, 32, 11, 0.95);
+  panel(c, st, 38, 88.5, 24, 2.4, { depth: 0 }); // the slot they come out of
+  return null;
+}
+
+/** Copy or Keep? The pages that survive leave a memory full of holes and pack together below. */
+function paintPages(c, phase) {
+  const st = stage(c);
+  const t = phase / TAU;
+  const at = (col, row) => [6 + col * 11.2, 8 + row * 10.4];
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 8; col++) {
+      const [u, v] = at(col, row);
+      rule(c, st, frameOf(u, v, 9, 7.6), { light: 0.34, depth: 0.42, width: 1 });
+    }
+  }
+  rule(c, st, frameOf(3.5, 71, 92.5, 25), { light: 0.8, width: 1 });
+  const fade = ease((1 - t) / 0.06) * ease(t / 0.06);
+  PAGES.forEach(({ from, to, wait }) => {
+    const k = ease((t - 0.14 - wait * 0.34) / 0.18);
+    const [u0, v0] = at(...from);
+    const [u1, v1] = [6 + to[0] * 11.2, 74 + to[1] * 10.4];
+    panel(c, st, u0 + (u1 - u0) * k, v0 + (v1 - v0) * k, 9, 7.6, { light: 0.62 + 0.36 * k, depth: 0.95 * fade, warm: k > 0.5 ? 0.95 : 0.1 });
+  });
+  return null;
+}
+
+/** One robot of "Who Leads?": a wheeled base and an arm that ends at the bar. */
+function paintRobot(c, st, u, grip, side) {
+  block(c, st, u - 10, 68, 20, 11, 1);
+  block(c, st, u - 7, 64.5, 14, 4, 0.8);
+  ball(c, st, u - 6, 80.5, 3.6, 0.75);
+  ball(c, st, u + 6, 80.5, 3.6, 0.75);
+  const elbow = [u - side * 7, 45];
+  rule(c, st, [[u, 64], elbow, [grip[0], grip[1] - 3]], { light: 0.96, depth: 1, width: 2.6 });
+  ball(c, st, elbow[0], elbow[1], 2.4, 1.1);
+  [-2.4, 2.4].forEach((d) => rule(c, st, [[grip[0] + d, grip[1] - 3], [grip[0] + d, grip[1] + 2]], { light: 1, width: 1 }));
+}
+
+/** Who Leads? Two robots carry one bar past a column. */
+function paintCarry(c, phase) {
+  const st = stage(c);
+  const move = 4 * Math.sin(phase);
+  const tilt = 1.6 * Math.sin(phase * 2);
+  paintMoon(c, st.X(50), st.Y(16), 8 * st.s, { warm: 0.94 });
+  // The column they have to go around, behind the bar.
+  for (let v = 30; v < 79; v += ASPECT / st.s) {
+    for (let u = 40; u < 60; u += 1 / st.s) {
+      const edge = (u - 40) / 20;
+      deposit(c, st.X(u), st.Y(v), 0, 1, 0.5 - 0.3 * edge, 0.66 - 0.22 * edge, 0.1, 0);
+    }
+  }
+  paintMoonlitWater(c, st.X(0), st.X(100), st.Y(85), st.Y(99), phase, { moonX: st.X(50), moonSpread: 14 * st.s, ambient: 0.24, warm: 0.2 });
+  const [left, right] = [[27 + move, 52 + tilt], [73 + move, 52 - tilt]];
+  for (let o = -1; o <= 1; o++) {
+    rule(c, st, [[left[0] - 5, left[1] + o * 1.3], [right[0] + 5, right[1] + o * 1.3]], { light: 0.92, depth: 1, warm: 1, width: 1.4 });
+  }
+  paintRobot(c, st, 17 + move, left, 1);
+  paintRobot(c, st, 83 + move, right, -1);
+  return DRIFT_RIGHT;
+}
+
+/** AutoSDV: the path the car recorded, with the car going along it. */
+function paintDrive(c, phase) {
+  const st = stage(c);
+  // Recorded x and y in metres; the stage is 43 m wide, as in the figure of the results.
+  const at = ([x, y]) => [(y + 14) * (100 / 43), 10 + (x + 9) * (100 / 43)];
+  const n = drivePath.length;
+  const head = (phase / TAU) * 1.12;
+  for (let i = 1; i < n; i++) {
+    const speed = drivePath[i][2] / 3.5;
+    const passed = i / n <= head;
+    const near = passed ? Math.exp(-(((head - i / n) / 0.07) ** 2)) : 0;
+    rule(c, st, [at(drivePath[i - 1]), at(drivePath[i])], {
+      light: passed ? 0.66 + 0.34 * near : 0.34,
+      depth: passed ? 0.95 : 0.62,
+      warm: passed && speed > 0.45 ? 0.95 : 0.1,
+      width: 1.6 + 2 * speed,
+    });
+  }
+  const [u, v] = at(drivePath[Math.min(n - 1, Math.floor(head * n))]);
+  ball(c, st, u, v, 3.4, 1.3);
+  return null;
+}
+
+/** ForgeTask: a task board where one card moves to the last column. */
+function paintBoard(c, phase) {
+  const st = stage(c);
+  const t = phase / TAU;
+  const col = (i) => 4 + i * 32;
   for (let i = 0; i < 3; i++) {
-    const sy = rows * (0.26 + i * 0.1);
-    strokeBezier(c, [
-      [x0 + 2, sy],
-      [cols * 0.68, sy + Math.sin(phase * 2 + i) * 0.9],
-      [cols * 0.78 + i * 3.5, rows * (0.28 + i * 0.06)],
-    ], 32, {
-      light: 0.72, depth: 0.72, warm: 0.28, width: 1.4,
-      pulseFn: (f) => 0.62 + 0.38 * Math.sin(f * 10 - phase * 4 + i),
-    });
+    rule(c, st, frameOf(col(i), 8, 28, 82), { light: 0.72, width: 1 });
+    block(c, st, col(i) + 1, 9.5, 26.5, 6, i === 2 ? 1.1 : 0.7);
   }
-
-  // Three curved, luminous cascading waterfall curtains pouring into glowing mist!
-  const falls = [
-    { x: cols * 0.76, y0: rows * 0.32, w: 3.4, curve: -1.8 },
-    { x: cols * 0.84, y0: rows * 0.22, w: 4.8, curve: -2.4 },
-    { x: cols * 0.91, y0: rows * 0.3, w: 3.0, curve: -1.4 },
-  ];
-  falls.forEach((fl, idx) => {
-    for (let u = -fl.w * 0.5; u <= fl.w * 0.5; u += 0.6) {
-      const edge = 1 - Math.abs(u) / (fl.w * 0.58);
-      for (let y = fl.y0; y <= poolY + 0.5; y += 0.65) {
-        const f = (y - fl.y0) / Math.max(1, poolY - fl.y0);
-        const cx = fl.x + u + fl.curve * f * f + Math.sin(y * 0.28 + phase) * 0.3;
-        const ripple = 0.62 + 0.38 * Math.sin(y * 0.72 - phase * 5 + u * 1.3 + idx);
-        deposit(c, cx, y, fl.curve * 0.05, 1, clamp01((0.7 + 0.34 * ripple) * edge), clamp01((0.84 + 0.16 * f) * edge), f > 0.7 ? 0.82 : 0.2, 0);
-      }
-    }
-    paintTache(c, fl.x + fl.curve, poolY - 0.5, fl.w * 1.6, 2.3, { light: 0.98, depth: 0.92, warm: 0.9, kind: 1, seed: 90 + idx });
-  });
-
-  paintMoonlitWater(c, x0, x1, poolY, rows * 0.95, phase, {
-    moonX: cols * 0.82, moonSpread: cols * 0.11, ambient: 0.24, warm: 0.28,
-  });
-  return DRIFT_RIGHT;
-}
-
-/** 9. Project · Who Leads? — Twin Sweeping Pines Framing Radiant Full Moonrise. */
-function paintDuet(c, phase) {
-  const { cols, rows } = c;
-  const x0 = cols * 0.52;
-  const x1 = cols * 0.98;
-  const midX = (x0 + x1) * 0.5;
-  const waterY = rows * 0.74;
-
-  // Huge luminous full moon rising right between the twin leaning pines!
-  paintMoon(c, midX, rows * 0.35, Math.max(5.4, cols * 0.044), { warm: 0.94 });
-  paintMoonlitWater(c, x0, x1, waterY, rows * 0.96, phase, {
-    moonX: midX, moonSpread: (x1 - x0) * 0.16, ambient: 0.22, warm: 0.26,
-  });
-
-  // Two lush, sculpted windswept Japanese black pines leaning inward (lead & follow).
-  const trees = getCached(c, 'duet-pines', () => ({
-    left: growPineTree(cols, rows, {
-      seed: 901,
-      baseX: x0 + (x1 - x0) * 0.1,
-      baseY: waterY + 1,
-      topX: midX - (x1 - x0) * 0.2,
-      topY: rows * 0.22,
-      lean: 1,
-      spread: (x1 - x0) * 0.24,
-      lampX: midX,
-      lampY: rows * 0.35,
-      warm: 0.16,
-    }),
-    right: growPineTree(cols, rows, {
-      seed: 902,
-      baseX: x1 - (x1 - x0) * 0.1,
-      baseY: waterY + 1,
-      topX: midX + (x1 - x0) * 0.2,
-      topY: rows * 0.2,
-      lean: -1,
-      spread: (x1 - x0) * 0.24,
-      lampX: midX,
-      lampY: rows * 0.35,
-      warm: 0.3,
-    }),
-  }));
-  drawPineTree(c, trees.left, phase, 1);
-  drawPineTree(c, trees.right, phase, -1);
-  // Repaint the moon core softly so it glows cleanly between the two crowns!
-  paintMoon(c, midX, rows * 0.35, Math.max(5.4, cols * 0.044), { warm: 0.94 });
-  return DRIFT_RIGHT;
-}
-
-/** 10. Project · ForgeTask — Graceful Torii Sanctuary Arch & Diagonal Moonbeams. */
-function paintCathedral(c, phase) {
-  const { cols, rows } = c;
-  const x0 = cols * 0.53;
-  const x1 = cols * 0.98;
-  const cx = x0 + (x1 - x0) * 0.44;
-  const groundY = rows * 0.78;
-  const span = (x1 - x0) * 0.34;
-  const topY = rows * 0.28;
-
-  // Sweeping diagonal shafts of bright moonlight pouring cleanly through the arch!
-  for (let ray = -2; ray <= 2; ray++) {
-    const rx0 = cx + ray * (span * 0.28) - cols * 0.09;
-    const rx1 = cx + ray * (span * 0.38) + cols * 0.08;
-    const pulse = 0.74 + 0.26 * Math.sin(phase * 2 + ray * 1.1);
-    strokeBezier(c, [[rx0, rows * 0.06], [(rx0 + rx1) * 0.5, (topY + groundY) * 0.5], [rx1, groundY + 3]], 48, {
-      light: 0.78 * pulse, depth: 0.62 * pulse, warm: 0.88, width: 3.2,
-    });
-  }
-
-  // Graceful, sleek sanctuary archway (calligraphic timber strokes — NO chunky block pillars!).
-  strokeBezier(c, [[cx - span * 0.56, groundY + 1], [cx - span * 0.52, topY + 2]], 44, {
-    light: 0.86, depth: 0.92, warm: 0.42, width: 2.2,
-  });
-  strokeBezier(c, [[cx + span * 0.56, groundY + 1], [cx + span * 0.52, topY + 2]], 44, {
-    light: 0.84, depth: 0.9, warm: 0.42, width: 2.2,
-  });
-
-  // Iconic wide-winged curved kasagi roof + secondary nuki tie-beam + central tablet.
-  const kasagi = [
-    [cx - span * 1.04, topY - 2.2],
-    [cx - span * 0.36, topY + 1.4],
-    [cx + span * 0.36, topY + 1.4],
-    [cx + span * 1.04, topY - 2.2],
-  ];
-  strokeBezier(c, kasagi, 60, { light: 0.98, depth: 0.98, warm: 0.72, width: 2.4 });
-  strokeBezier(c, kasagi.map(([x, y]) => [x, y + 1.3]), 56, { light: 0.76, depth: 0.84, warm: 0.4, width: 1.4 });
-  strokeBezier(c, [[cx - span * 0.8, topY + 4.8], [cx, topY + 5.0], [cx + span * 0.8, topY + 4.8]], 46, {
-    light: 0.84, depth: 0.88, warm: 0.5, width: 1.5,
-  });
-  strokeBezier(c, [[cx, topY + 1.4], [cx, topY + 5.0]], 10, { light: 0.92, depth: 0.9, warm: 0.8, width: 1.8 });
-
-  // Asymmetric weeping willow bough arching softly from the right corner (like Hero Willow).
-  const willow = getCached(c, 'cathedral-willow', () =>
-    growWillowDome(cols, rows, {
-      seed: 1001,
-      forkX: x1 + 1,
-      forkY: rows * 0.36,
-      rxLeft: (x1 - x0) * 0.36,
-      rxRight: 4,
-      ryUp: rows * 0.26,
-      horizonY: groundY - 2,
-      lampX: cx,
-      lampY: rows * 0.42,
-      boughCount: 16,
-      strandsPerKnot: 2,
-      maxSteps: Math.max(12, Math.floor(rows * 0.42)),
-    })
-  );
-  drawWillowStrands(c, willow, phase);
-
-  // Quiet mirror water & crisp 2-row meadow edge.
-  paintMoonlitWater(c, x0, x1, groundY, rows * 0.93, phase, {
-    moonX: cx, moonSpread: span * 0.52, ambient: 0.2, warm: 0.38,
-  });
-  paintCrispGrass(c, x0, x1, rows * 0.91, rows - 1, phase, cx, { density: 0.82 });
-  return DRIFT_RIGHT;
-}
-
-/** 11. Project · Hack2Dawn — Tall Ship with Billowing Silk Sail on Moonlit Sea. */
-function paintSilkBanner(c, phase) {
-  const { cols, rows } = c;
-  const x0 = cols * 0.53;
-  const x1 = cols * 0.98;
-  const seaY = rows * 0.72;
-  const mastX = cols * 0.72;
-  const topY = rows * 0.14;
-  const sailBot = seaY - 3.2;
-  const sailW = (x1 - x0) * 0.52;
-  const bob = Math.sin(phase * 2) * 0.5;
-
-  // Radiant crescent moon & calm dark sea with sparkling wake.
-  paintMoon(c, cols * 0.91, rows * 0.2, Math.max(3.6, cols * 0.028), { warm: 0.92, crescent: true });
-  paintMoonlitWater(c, x0, x1, seaY, rows * 0.96, phase, {
-    moonX: mastX + sailW * 0.28, moonSpread: sailW * 0.52, ambient: 0.24, warm: 0.26, waveAmp: 1.3,
-  });
-
-  // Sculpted graceful crescent wooden hull + bowsprit riding the swells.
-  const hull = [
-    [mastX - sailW * 0.48, seaY - 2.0 + bob],
-    [mastX - sailW * 0.14, seaY + 1.4 + bob],
-    [mastX + sailW * 0.36, seaY + 1.4 + bob],
-    [mastX + sailW * 0.68, seaY - 2.2 + bob],
-  ];
-  paintSculptedLimb(c, hull, (f) => Math.max(1.3, 2.4 * Math.sin(f * Math.PI)), { steps: 54, lightSide: -1, tone: 0.94 });
-  strokeBezier(c, [[mastX + sailW * 0.62, seaY - 1.8 + bob], [mastX + sailW * 0.88, seaY - 4.4 + bob]], 16, {
-    light: 0.82, depth: 0.84, warm: 0.42, width: 1.2,
-  });
-
-  // Slender flexing main mast + forestay rigging + glowing masthead lantern.
-  const flex = (gust(mastX * 12, topY * 20, phase) - 0.5) * 1.8;
-  strokeBezier(c, [
-    [mastX, seaY - 0.4 + bob],
-    [mastX + flex * 0.4, (topY + seaY) * 0.5 + bob],
-    [mastX + flex, topY + bob],
-  ], 38, { light: 0.92, depth: 0.94, warm: 0.5, width: 1.5 });
-  strokeBezier(c, [[mastX + flex, topY + 1 + bob], [mastX - sailW * 0.42, seaY - 1.8 + bob]], 30, {
-    light: 0.52, depth: 0.54, warm: 0.18, width: 1,
-  });
-  paintTache(c, mastX + flex, topY - 0.6 + bob, 2.1, 1.3, { light: 1, depth: 1, warm: 1, kind: 1, seed: 111 });
-
-  // Lush billowing multi-strand curved sail catching bright moonlight on its windward belly!
-  const ribs = 28;
-  for (let r = 0; r < ribs; r++) {
-    const v = r / (ribs - 1);
-    const sy = topY + 1.4 + v * (sailBot - topY - 1.4) + bob;
-    const isBatten = r % 6 === 0;
-    const archReach = sailW * (0.38 + 0.62 * Math.sin(v * Math.PI * 0.84 + 0.16));
-    const steps = 30;
-    let prevX = mastX + flex * (1 - v);
-    let prevY = sy;
-    for (let k = 1; k <= steps; k++) {
-      const u = k / steps;
-      const wind = gust((mastX + u * archReach) * 14, sy * 20, phase);
-      const belly = Math.sin(u * Math.PI) * (sailW * 0.24 * Math.sin(v * Math.PI) + (wind - 0.5) * 3.0);
-      const nx = mastX + flex * (1 - u) + u * archReach + belly * 0.55;
-      const ny = sy - Math.sin(u * Math.PI) * 1.4 + Math.sin(u * 4.5 - phase * 2 + v * 1.2) * 0.45 * u;
-      // Chiaroscuro across the curved belly of the sail (bright lit crest, soft twilight trailing edge).
-      const crest = Math.sin(u * Math.PI * 0.88 + 0.1);
-      const lit = clamp01((isBatten ? 0.94 : 0.48 + 0.52 * crest) * (0.78 + 0.34 * wind));
-      const d = clamp01((0.94 - 0.22 * u) * (isBatten ? 1.06 : 0.92));
-      deposit(c, nx, ny, (nx - prevX) * 0.7, (ny - prevY) * ASPECT + 0.55 * (u - 0.4), lit, d, isBatten ? 0.86 : 0.2 + 0.48 * crest, 0);
-      prevX = nx;
-      prevY = ny;
-    }
-  }
-  return DRIFT_RIGHT;
-}
-
-/** 12. Project · In & Out — Moonlit Archipelago & Glowing Maritime Routes. */
-function paintHarbor(c, phase) {
-  const { cols, rows } = c;
-  const x0 = cols * 0.53;
-  const x1 = cols * 0.98;
-  const seaY = rows * 0.58;
-  const moonX = cols * 0.76;
-
-  paintMoon(c, moonX, rows * 0.22, Math.max(4.6, cols * 0.038), { warm: 0.94 });
-
-  // Sculptural coastal islands rising cleanly above the horizon.
-  const islands = (x) => {
-    const u = (x - x0) / Math.max(1, x1 - x0);
-    const a = Math.exp(-(((u - 0.2) / 0.15) ** 2)) * 0.2;
-    const b = Math.exp(-(((u - 0.82) / 0.18) ** 2)) * 0.25;
-    return seaY - rows * (0.015 + a + b + 0.018 * Math.sin(u * 18));
+  const card = (u, v, done) => {
+    panel(c, st, u, v, 22, 13, { light: done ? 0.95 : 0.5, depth: done ? 1 : 0.7, warm: done ? 1 : 0.1, kind: 0 });
+    if (done) rule(c, st, [[u + 7, v + 6], [u + 10, v + 9.5], [u + 16, v + 3]], { light: 0.1, depth: 0.5, warm: 0, width: 1.4 });
   };
-  paintMountainLayer(c, x0, x1, seaY, islands, { light: 0.78, depth: 0.88, warm: 0.2, lightSide: -1, mistBand: 0.26 });
+  [22, 39, 56].forEach((v) => card(col(0) + 3, v, false));
+  card(col(1) + 3, 22, false);
+  [22, 39].forEach((v) => card(col(2) + 3, v, true));
+  const k = ease((t - 0.2) / 0.3) - ease((t - 0.86) / 0.12);
+  card(col(1) + 3 + 32 * k, 39 + 17 * k - 7 * Math.sin(Math.PI * k), k > 0.6);
+  return null;
+}
 
-  // Quiet dark sea with vivid moonlight column.
-  paintMoonlitWater(c, x0, x1, seaY, rows * 0.95, phase, {
-    moonX, moonSpread: cols * 0.075, ambient: 0.2, warm: 0.2,
-  });
+// Half width of the pawn below its head, as [height, half width] corners.
+const PAWN = [[43, 5], [45, 5], [45.1, 15], [49, 15], [49.1, 6], [56, 6.5], [66, 10], [72, 16], [72.1, 21], [77, 21], [77.1, 27], [86, 27]];
 
-  // Bright sweeping maritime beacon arcs curving from the central harbor to island ports!
-  const ports = [
-    [0.57, 0.68], [0.6, 0.81], [0.67, 0.89],
-    [0.95, 0.67], [0.93, 0.8], [0.87, 0.89],
-  ];
-  ports.forEach(([pu, pv], idx) => {
-    const px = pu * cols;
-    const py = pv * rows;
-    const midX = (moonX + px) * 0.5;
-    const midY = (seaY + py) * 0.5 - rows * 0.045;
-    strokeBezier(c, [[moonX, seaY + 1], [midX, midY], [px, py]], 32, {
-      light: 0.88, depth: 0.88, warm: idx % 2 ? 0.86 : 0.24, width: 1.4,
-      pulseFn: (f) => 0.64 + 0.4 * Math.sin(f * 10 - phase * 4 + idx),
-    });
-    paintTache(c, px, py, 2.5, 1.4, { light: 1, depth: 0.96, warm: 0.96, kind: 1, seed: 120 + idx });
-  });
+function pawnHalf(v) {
+  if (v < 43) return 11.5 * Math.sqrt(Math.max(0, 1 - ((v - 32) / 11.5) ** 2));
+  const j = Math.max(1, PAWN.findIndex(([pv]) => pv >= v));
+  const [[v0, h0], [v1, h1]] = [PAWN[j - 1], PAWN[j]];
+  return h0 + ((h1 - h0) * (v - v0)) / (v1 - v0);
+}
+
+/** Hack2Dawn: the club's pawn in front of the rising sun. */
+function paintPawnDawn(c, phase) {
+  const st = stage(c);
+  paintMoon(c, st.X(50), st.Y(46), 27 * st.s, { warm: 1 });
+  for (let i = 0; i <= 12; i++) {
+    const a = Math.PI + (i / 12) * Math.PI;
+    const far = i % 2 ? 41 : 47;
+    const ray = [33, far].map((r) => [50 + r * Math.cos(a), 46 + r * Math.sin(a)]);
+    rule(c, st, ray, { light: 0.65 + 0.25 * Math.sin(phase * 2 + i * 1.3), warm: 1, width: 1.6 });
+  }
+  paintMoonlitWater(c, st.X(0), st.X(100), st.Y(87), st.Y(99), phase, { moonX: st.X(50), moonSpread: 26 * st.s, ambient: 0.26, warm: 0.6 });
+  // An empty edge around the pawn keeps its outline clear against the sun.
+  for (let y = Math.max(0, Math.round(st.Y(18))); y <= Math.min(c.rows - 1, st.Y(85.5)); y++) {
+    const w = pawnHalf(((y - st.Y(0)) * ASPECT) / st.s);
+    for (let x = Math.round(st.X(48 - w)); x <= st.X(52 + w); x++) {
+      const u = (x - st.X(50)) / st.s;
+      if (x >= 0 && x < c.cols) c.hits[y * c.cols + x] = 0;
+      if (w > 0 && Math.abs(u) <= w) depositBark(c, x, y, clamp01(0.58 - (0.42 * u) / w) * (0.7 + 0.42 * noise(x * 0.3, y * 0.4)));
+    }
+  }
   return DRIFT_RIGHT;
 }
 
-/** 13. Project · Connect the Schools — Giverny Arched Bridge & Hero-Style Willow. */
-function paintJapaneseBridge(c, phase) {
-  const { cols, rows } = c;
-  const x0 = cols * 0.52;
-  const x1 = cols * 0.99;
-  const span = x1 - x0;
-  const midX = (x0 + x1) * 0.5;
-  const bankY = rows * 0.63;
-  const archH = rows * 0.2;
-  const waterY = rows * 0.67;
-
-  // Calm dark Giverny pond underneath with moonlight reflection.
-  paintMoonlitWater(c, x0, x1, waterY, rows * 0.96, phase, {
-    moonX: midX, moonSpread: span * 0.2, ambient: 0.22, warm: 0.18,
-  });
-
-  // One grand, lush domed weeping willow sweeping from the right bank (Hero Willow DNA!)
-  // plus a softer weeping canopy framing the left bank.
-  const willows = getCached(c, 'bridge-willows', () => ({
-    right: growWillowDome(cols, rows, {
-      seed: 1301,
-      forkX: x1,
-      forkY: rows * 0.36,
-      rxLeft: span * 0.44,
-      rxRight: 4,
-      ryUp: rows * 0.3,
-      horizonY: waterY + 1,
-      lampX: midX,
-      lampY: rows * 0.44,
-      boughCount: 22,
-      strandsPerKnot: 2,
-      maxSteps: Math.max(14, Math.floor(rows * 0.46)),
-    }),
-    left: growWillowDome(cols, rows, {
-      seed: 1302,
-      forkX: x0,
-      forkY: rows * 0.42,
-      rxLeft: 4,
-      rxRight: span * 0.28,
-      ryUp: rows * 0.22,
-      horizonY: waterY + 1,
-      lampX: midX,
-      lampY: rows * 0.44,
-      boughCount: 14,
-      strandsPerKnot: 2,
-      maxSteps: Math.max(11, Math.floor(rows * 0.36)),
-    }),
-  }));
-  drawWillowStrands(c, willows.left, phase);
-  drawWillowStrands(c, willows.right, phase);
-
-  // High, graceful arched Japanese timber bridge — pure calligraphic curves (ZERO bark noise!).
-  const deck = [
-    [x0 + span * 0.06, bankY],
-    [x0 + span * 0.34, bankY - archH],
-    [x0 + span * 0.66, bankY - archH],
-    [x1 - span * 0.06, bankY],
-  ];
-  const rail = deck.map(([x, y]) => [x, y - rows * 0.075]);
-  strokeBezier(c, deck, 56, { light: 0.94, depth: 0.96, warm: 0.68, width: 2.1 });
-  strokeBezier(c, rail, 52, { light: 0.98, depth: 0.94, warm: 0.88, width: 1.4 });
-  for (let p = 1; p < 9; p++) {
-    const f = p / 9;
-    const [dx, dy] = bezier(deck, f);
-    const [rx, ry] = bezier(rail, f);
-    strokeBezier(c, [[dx, dy], [rx, ry]], 6, { light: 0.78, depth: 0.82, warm: 0.5, width: 1 });
+/** In & Out: a truck that takes boxes of food through the night. */
+function paintTruck(c, phase) {
+  const st = stage(c);
+  const bump = 0.5 * Math.sin(phase * 6);
+  paintMoon(c, st.X(80), st.Y(16), 7 * st.s, { warm: 0.9, crescent: true });
+  const hills = (x) => st.Y(70) - (st.s / ASPECT) * (12 + 9 * Math.sin((x / c.cols) * 21) + 5 * Math.sin((x / c.cols) * 47));
+  paintMountainLayer(c, st.X(0), st.X(100), st.Y(74), hills, { light: 0.46, depth: 0.5, warm: 0.1, mistBand: 0.5 });
+  panel(c, st, 6, 33, 58, 41, { depth: 0 }); // nothing shows through the truck
+  rule(c, st, frameOf(6, 33 + bump, 57, 39), { light: 0.96, depth: 1, width: 1.6 });
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 4; i++) panel(c, st, 10 + i * 13, 38 + row * 17 + bump, 10, 13, { light: 0.86, warm: 1, kind: 0 });
   }
-
-  // Shimmering inverted mirror reflection of the arch in the dark pond below!
-  const mirrored = deck.map(([x, y]) => [x + Math.sin(phase * 2 + x * 0.2) * 0.85, waterY + (waterY - y) * 0.72]);
-  strokeBezier(c, mirrored, 48, {
-    light: 0.58, depth: 0.6, warm: 0.38, width: 1.5,
-    pulseFn: (f) => 0.52 + 0.48 * Math.sin(f * 14 - phase * 3),
+  block(c, st, 65, 46 + bump, 17, 27, 1.05);
+  block(c, st, 82, 57 + bump, 12, 16, 0.95);
+  panel(c, st, 70, 49 + bump, 9.5, 9, { light: 0.95, warm: 0.1, kind: 0 });
+  panel(c, st, 91, 62 + bump, 3, 4, { light: 1, warm: 1 });
+  block(c, st, 6, 72 + bump, 88, 3, 0.6);
+  [20, 33, 82].forEach((u) => {
+    ball(c, st, u, 77, 6, 0.85);
+    const [dx, dy] = [3 * Math.cos(phase * 6), 3 * Math.sin(phase * 6)];
+    rule(c, st, [[u - dx, 77 - dy], [u + dx, 77 + dy]], { light: 1, warm: 1, width: 1 });
   });
+  rule(c, st, [[0, 84.5], [100, 84.5]], { light: 0.7, width: 1 });
+  for (let i = -1; i < 7; i++) {
+    const u = i * 16 + 16 * (1 - (((phase / TAU) * 12) % 1));
+    if (u >= 0 && u <= 91) rule(c, st, [[u, 91], [u + 8, 91]], { light: 0.9, warm: 1, width: 1.4 });
+  }
+  return null;
+}
 
-  // Floating luminous lotus beneath the arch + twin glowing fireflies crossing!
-  paintLotus(c, x0 + span * 0.36, rows * 0.84, 4.2, phase, 131);
-  const cross = (phase / TAU) % 1;
-  const [mx, my] = bezier(rail, cross);
-  const [mx2, my2] = bezier(rail, 1 - cross);
-  paintTache(c, mx, my - 0.5, 2.4, 1.5, { light: 1, depth: 1, warm: 1, kind: 1, seed: 133 });
-  paintTache(c, mx2, my2 - 0.5, 2.2, 1.4, { light: 0.94, depth: 0.92, warm: 0.32, kind: 1, seed: 134 });
-  return DRIFT_RIGHT;
+/** Connect the Schools: a school with its lights on, and help arriving from both sides. */
+function paintSchool(c, phase) {
+  const st = stage(c);
+  const helpers = [[2, 30, 30, 8, 47, 27], [98, 34, 70, 10, 54, 27], [4, 12, 26, -4, 47, 24], [97, 14, 74, -4, 54, 24]];
+  helpers.forEach(([u0, v0, u1, v1, u2, v2], i) => {
+    strokeBezier(c, [[u0, v0], [u1, v1], [u2, v2]].map(([u, v]) => [st.X(u), st.Y(v)]), 90, {
+      light: 0.9, depth: 0.95, warm: i % 2 ? 0.95 : 0.1, width: 1.2, pulseFn: (f) => 0.5 + 0.6 * Math.max(0, Math.sin(f * 14 - phase * 3 + i)),
+    });
+    paintTache(c, st.X(u0), st.Y(v0), 3 * st.s, (3 * st.s) / ASPECT, { light: 1, depth: 1, warm: 0.9, kind: 1, seed: i });
+  });
+  block(c, st, 6, 54, 88, 30, 0.72);
+  block(c, st, 36, 46, 28, 38, 1);
+  for (let k = 0; k <= 16; k++) block(c, st, 50 - k, 30 + k, 2 * k, 1.8, 1.1); // gable
+  [[4, 36], [64, 96]].forEach(([a, b]) => rule(c, st, [[a, 53], [b, 53]], { light: 1, width: 1.8 }));
+  [10, 22, 68, 80].forEach((u) => [59, 71].forEach((v) => {
+    panel(c, st, u, v, 8, 7, { light: 0.8 + 0.2 * Math.sin(phase + u + v), warm: 1 });
+  }));
+  panel(c, st, 45, 66, 10, 18, { light: 0.95, warm: 1 });
+  panel(c, st, 46.5, 50, 7, 7, { light: 1, warm: 0.1 });
+  rule(c, st, [[50, 30], [50, 13]], { light: 0.9, width: 1 });
+  for (let v = 0; v < 8; v += ASPECT / st.s) {
+    rule(c, st, Array.from({ length: 8 }, (_, i) => [51 + i * 2, 13.5 + v + 1.3 * Math.sin(i * 0.7 - phase * 4) * (i / 7)]), { light: 0.95, warm: 1, width: 1 });
+  }
+  paintCrispGrass(c, st.X(0), st.X(100), st.Y(84.5), st.Y(92), phase, st.X(50));
+  return null;
 }
 
 /** 14. Contact / Footer — Quiet Crescent Moon, High Clouds & Crisp Meadow Edge. */
@@ -1513,15 +1297,16 @@ export const MONET_SCENES = {
   horizons: (c, phase) => paintHorizons(c, phase),
   mistLanterns: (c, phase) => paintMistLanterns(c, phase),
   currents: (c, phase) => paintCurrents(c, phase),
-  mistLanternsRight: (c, phase) => paintLighthouse(c, phase),
-  ripples: (c, phase) => paintRipples(c, phase),
+  lighthouse: (c, phase) => paintLighthouse(c, phase),
+  mail: (c, phase) => paintMail(c, phase),
   vine: (c, phase) => paintBotanicalVine(c, phase),
-  reflections: (c, phase) => paintReflections(c, phase),
-  duet: (c, phase) => paintDuet(c, phase),
-  cathedral: (c, phase) => paintCathedral(c, phase),
-  harbor: (c, phase) => paintHarbor(c, phase),
-  bridge: (c, phase) => paintJapaneseBridge(c, phase),
-  sail: (c, phase) => paintSilkBanner(c, phase),
+  drive: (c, phase) => paintDrive(c, phase),
+  pages: (c, phase) => paintPages(c, phase),
+  carry: (c, phase) => paintCarry(c, phase),
+  board: (c, phase) => paintBoard(c, phase),
+  truck: (c, phase) => paintTruck(c, phase),
+  school: (c, phase) => paintSchool(c, phase),
+  pawn: (c, phase) => paintPawnDawn(c, phase),
   starlight: (c, phase) => paintStarlight(c, phase),
 };
 

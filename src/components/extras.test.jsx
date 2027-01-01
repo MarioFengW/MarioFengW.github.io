@@ -1,11 +1,13 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import CommandPalette, { openCommandPalette } from './CommandPalette';
 import PageNebula from './PageNebula';
+import CasePage from './CasePage';
 import ResearchPage, { Head as ResearchHead } from '../pages/research';
 import useNebulaFocus from '../hooks/useNebulaFocus';
 import { registerSection, resetFocus, setActiveSection } from '../lib/nebulaFocus';
+import { notes } from '../lib/notes';
 import { quietGas } from '../lib/stages';
 import { mockAnimationFrame, mockIntersectionObserver, mockReducedMotion } from '../test/browser';
 import { mockCanvasContexts } from '../test/canvas';
@@ -72,7 +74,7 @@ describe('CommandPalette', () => {
 });
 
 function MonetSection() {
-  useNebulaFocus('monet-test', { key: 'monet-bridge', shape: quietGas, monet: 'bridge', label: '[ test ] bridge' });
+  useNebulaFocus('monet-test', { key: 'monet-bridge', shape: quietGas, monet: 'truck', label: '[ test ] bridge' });
   return <section id="monet-test" />;
 }
 
@@ -103,42 +105,45 @@ describe('PageNebula Monet integration', () => {
 });
 
 describe('ResearchPage notebook', () => {
-  it('renders all 5 ML labs plus applied research explorers and updates live', () => {
+  it('shows every note with its figure, and the controls change the numbers', () => {
     mockReducedMotion(true);
     mockIntersectionObserver();
     render(<ResearchPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'ML & Research Notebook' })).toBeInTheDocument();
-
-    // 1. Ridge lab
-    fireEvent.click(screen.getByRole('button', { name: 'degree 1' }));
-    // 2. GMM EM lab
-    fireEvent.click(screen.getByRole('button', { name: /> step E → M/ }));
-    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'iter 1')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'run ×8' }));
-    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'iter 9')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'reset' }));
-    // 3. BPTT lab
-    fireEvent.click(screen.getByRole('button', { name: /gradient clip/ }));
-    fireEvent.click(screen.getByRole('button', { name: /LSTM cell highway/ }));
-    // 4. Attention lab
-    fireEvent.click(screen.getByRole('button', { name: 'dₖ = 64' }));
-    fireEvent.click(screen.getByRole('button', { name: /÷ √dₖ/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'BERT bidirectional' }));
-    fireEvent.click(screen.getByRole('button', { name: 'willow' }));
-    // 5. Diffusion lab
-    fireEvent.click(screen.getByRole('button', { name: 'linear schedule' }));
-
-    // Applied research explorers (PP + Who Leads?)
-    fireEvent.click(screen.getByRole('button', { name: 'RTX 5070 Ti' }));
-    fireEvent.click(screen.getByRole('button', { name: /tight memory cap/ }));
-    expect(screen.getByText(/Zero OOM violations/)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'one kind of giver' }));
-    expect(screen.getByText('7%')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '8 obstacles' }));
-    expect(screen.getByText('44 ± 2')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Notes' })).toBeInTheDocument();
+    expect(document.querySelectorAll('.nt-note .bk-canvas')).toHaveLength(notes.length);
+    const numbers = (id) => document.querySelector(`#${id} .nt-read`).textContent;
+    notes.forEach((note, i) => {
+      if (i) fireEvent.click(screen.getByRole('link', { name: `Next ${note.title}` }));
+      expect(document.querySelectorAll('.nt-note:not([hidden])')).toHaveLength(1);
+      const seen = new Set([numbers(note.id)]);
+      const section = within(document.querySelector(`#${note.id}`));
+      const main = note.controls.find((c) => c.auto);
+      main.values.forEach((v, i) => {
+        if (main.buttons) fireEvent.click(section.getByRole('button', { name: main.format(v) }));
+        else fireEvent.change(section.getAllByRole('slider')[0], { target: { value: String(i) } });
+        seen.add(numbers(note.id));
+      });
+      if (note.id !== 'convolution') expect(seen.size, note.id).toBeGreaterThan(1);
+    });
+    expect(document.body.textContent).not.toMatch(/NaN|undefined|\bweek \d/i);
+    expect(document.querySelector('img, svg')).toBeNull();
 
     const { container } = render(<ResearchHead />);
-    expect(container.querySelector('title')).toHaveTextContent('ML & Research Notebook');
+    expect(container.querySelector('title')).toHaveTextContent('Notes');
+  });
+});
+
+describe('CasePage', () => {
+  it('changes the giant number with its buttons and links to the next project', () => {
+    mockReducedMotion(true);
+    mockIntersectionObserver();
+    render(<CasePage slug="who-leads" />);
+    expect(document.querySelector('.pf-huge')).toHaveTextContent('83%');
+    fireEvent.click(screen.getByRole('button', { name: '8 obstacles' }));
+    expect(document.querySelector('.pf-huge')).toHaveTextContent('44%');
+    expect(screen.getByRole('link', { name: /Next/ })).toHaveAttribute('href', '/work/copy-or-keep/');
+    // No pictures on the site: only the figures made of squares.
+    expect(document.querySelector('img, svg')).toBeNull();
+    expect(screen.getByRole('img', { name: /hundred trips/ })).toHaveClass('bk-canvas');
   });
 });

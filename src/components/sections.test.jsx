@@ -197,7 +197,7 @@ describe('HomePage', () => {
     await act(async () => {});
     ['top', ...navItems].forEach((id) => expect(container.querySelector(`#${id}`)).not.toBeNull());
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#about');
+    expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#projects');
     expect(container.querySelector('.kicker')).toBeNull();
   });
 

@@ -33,16 +33,18 @@ CI runs `npm test` before every deploy.
   projects (including per-project roles and inline `AsciiFlow` diagrams) and social links there.
 - **Hero willow** (`src/components/WillowField.jsx`, drawing in `src/lib/willow.js`): a procedural
   ASCII willow swaying in the wind. The 12s loop is computed once at 12fps and replayed from memory;
-  under reduced motion it stands still. Dark colours are the "twilight" desktop scheme.
-- **Single page nebula & Monet impressionist scenes** (`src/components/PageNebula.jsx`,
-  `src/components/AsciiField.jsx`, `src/lib/monet.js`, `src/lib/asciiShader.js`, `src/lib/stages.js`):
-  one fixed ASCII canvas behind the whole page with zero seams between sections. The Hero and About
-  sections paint the twilight sky and live Guadalajara weather, while Expertise, Experience and
-  Projects render 11 Claude Monet–inspired impressionist ASCII paintings (water lilies, Japanese
-  footbridge with reflections, Rouen light cathedral, Impression sunrise harbor, flowing silk banner,
-  braided currents, botanical vine) using the same fine calligraphic brushstroke engine and twilight/paper
-  palettes as `willow.js`. Content opens organic clearings around itself (`src/lib/clearings.js`),
-  and `[||] ascii` in the header (`MotionToggle.jsx`) pauses/resumes animation (WCAG 2.2.2).
+  under reduced motion it stands still. 
+- **Scenes** (`src/components/PageNebula.jsx`, `src/components/AsciiField.jsx`, `src/lib/monet.js`): one fixed
+  ASCII canvas behind the page. Hero and About show the sky and the live weather. Expertise has landscapes,
+  and each role and project has a scene that shows it (`scene` in `content.js`): two robots with a bar, memory pages,
+  the recorded path of the car, a task board, a pawn, a truck, a school, letters. Content opens clearings
+  around itself (`src/lib/clearings.js`), and `[||] ascii` in the header pauses the animation (WCAG 2.2.2).
+- **Results** (`src/lib/figures.js`, `src/components/Figure.jsx`): figures drawn from measured values.
+  `src/data/README.md` says where each number comes from.
+- **Colours**: the "willow" palette of the wallpaper, shared with the desktop. It lives in `global.css`,
+  `willow.js`, `monet.js` and `asciiShader.js`; leaf blue leads, moss and amber are touches.
+- **Keep out of this public repository**: course codes and material, projects under a confidentiality
+  agreement, and phone numbers.
 - **Boot screen** (`BootScreen.jsx`): a ~0.6s terminal boot log shown once per session
   (`sessionStorage['boot-seen']`), dissolving in an ASCII wipe. Click/any key skips; skipped under
   reduced motion; hidden without JS; a CSS fail-safe removes it after 4s if JS never runs.
@@ -54,8 +56,7 @@ CI runs `npm test` before every deploy.
     `NebulaBar` progress readout; native scroll-snap carousel on phones/touch screens.
   - **Experience** (`Experience.jsx`): left-column timeline whose rail fills as you read and pings
     each milestone, with accessible CSS grid-rows accordions (`inert` when closed).
-  - **Projects** (`Projects.jsx`): asymmetric desktop layout (cards on the left, full ASCII project
-    scenes unobstructed on the right stage) with per-project `AsciiFlow` architecture diagrams
+  - **Projects** (`Projects.jsx`): asymmetric desktop layout (cards on the left, the project scene on the right) with per-project `AsciiFlow` architecture diagrams
     (`src/lib/flow.js`) and one-shot reveal.
 - **Theme switch** (`ThemeToggle.jsx`, `src/lib/theme.js`): dark ("black") and light ("white") token
   sets. An inline head script (`gatsby-ssr.js`) applies the saved or OS theme before first paint (no

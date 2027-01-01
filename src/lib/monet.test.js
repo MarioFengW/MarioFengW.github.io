@@ -34,8 +34,8 @@ describe('monet impressionist ASCII engine', () => {
     const gMid = new Uint8Array(cols * rows);
     const sMid = new Uint8Array(cols * rows);
 
-    renderMonet(canvas, 'bridge', 2, gA, sA, null);
-    const midDrawn = renderMonet(canvas, 'sail', 2, gMid, sMid, null, 'bridge', 0.5);
+    renderMonet(canvas, 'truck', 2, gA, sA, null);
+    const midDrawn = renderMonet(canvas, 'pawn', 2, gMid, sMid, null, 'truck', 0.5);
     expect(midDrawn).toBeGreaterThan(50);
     expect(Array.from(gMid)).not.toEqual(Array.from(gA));
 
@@ -43,7 +43,7 @@ describe('monet impressionist ASCII engine', () => {
     const mask = new Float32Array(cols * rows).fill(0);
     const gClear = new Uint8Array(cols * rows);
     const sClear = new Uint8Array(cols * rows);
-    const cleared = renderMonet(canvas, 'bridge', 2, gClear, sClear, mask);
+    const cleared = renderMonet(canvas, 'truck', 2, gClear, sClear, mask);
     expect(cleared).toBeLessThan(20);
   });
 
