@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { breakEven, convolve, descent, growTree, judge, neighbours, notes, roundTo, route, spreadKept, startOf, values } from './notes';
+import { beats } from './beats';
 import { createBandScene, renderWillow } from './willow';
 
 const sizes = [[160, 92], [160, 110], [80, 62], [80, 78]];
@@ -51,18 +52,31 @@ describe('notes', () => {
   });
 });
 
-describe('branches for the other sections', () => {
-  const draw = (options) => {
-    const scene = createBandScene(180, 36, 1.9, options);
+describe('the steps of each note', () => {
+  it('exist for every note and use only values that its controls have', () => {
+    notes.forEach((note) => {
+      expect(beats[note.id]?.length, note.id).toBeGreaterThan(2);
+      beats[note.id].forEach(([text, state]) => Object.entries(state).forEach(([key, value]) => {
+        expect(note.controls.find((c) => c.key === key)?.values, `${note.id}: ${text}`).toContain(value);
+      }));
+    });
+  });
+  it('say the numbers that the figures measure', () => {
+    const read = (id, i) => JSON.stringify(notes.find((n) => n.id === id).read({ ...startOf(notes.find((n) => n.id === id)), ...beats[id][i][1] }));
+    expect(read('components', 0)).toContain('7%');
+    expect(read('components', 2)).toContain('93%');
+    expect(read('threshold', 0)).toMatch(/20 of 20.*66/);
+    expect(read('threshold', 1)).toMatch(/17 of 20.*11/);
+    expect(read('threshold', 2)).toContain('3 of 20');
+  });
+});
+
+describe('branches of the covers', () => {
+  it('hang from the top edge and leave the left side open', () => {
     const glyphs = new Uint8Array(180 * 36);
-    renderWillow(scene, 1, glyphs, new Uint8Array(180 * 36));
-    return (x0, x1, y0 = 0, y1 = 36) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) n += glyphs[y * 180 + x] > 0; return n; };
-  };
-  it('hang from the top edge, or from a bough that leaves the left side free', () => {
-    const edge = draw({});
-    expect(edge(0, 180, 0, 10)).toBeGreaterThan(edge(0, 180, 26, 36));
-    const bough = draw({ tip: 0.5 });
-    expect(bough(0, 80)).toBe(0);
-    expect(bough(135, 180)).toBeGreaterThan(bough(90, 135));
+    renderWillow(createBandScene(180, 36, 1.9), 1, glyphs, new Uint8Array(180 * 36));
+    const count = (x0, x1, y0, y1) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) n += glyphs[y * 180 + x] > 0; return n; };
+    expect(count(0, 180, 0, 10)).toBeGreaterThan(count(0, 180, 26, 36));
+    expect(count(0, 60, 0, 36)).toBe(0);
   });
 });

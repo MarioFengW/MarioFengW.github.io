@@ -292,12 +292,8 @@ export function createWillowScene(cols, rows, aspect, tree = null, place = null)
 
 const BAND_SCALE = 0.07; // cells per scene unit: the size of the tree on a wide screen
 
-/**
- * Branches of the same tree for the other sections. With `tip` (0..1, how far to the left
- * it reaches) they hang from a bough that comes in from the right edge; without it, they
- * hang from the top edge itself.
- */
-export function createBandScene(cols, rows, aspect, { tip = null, seed = 7 } = {}) {
+/** Branches of the same tree that hang from the top edge, for the covers. */
+export function createBandScene(cols, rows, aspect, seed = 7, loose = false) {
   const rnd = createRandom(seed + cols);
   const kx = BAND_SCALE;
   const ky = kx / aspect;
@@ -306,34 +302,19 @@ export function createBandScene(cols, rows, aspect, { tip = null, seed = 7 } = {
   const wide = cols / kx;
   const tall = rows / ky;
   const topY = -view.oy / ky;
-  const at = (x, y) => [wide * x, topY + tall * y];
-  const span = tip === null ? 0 : 1 - tip;
-  const curve = [at(1.04, 0.34), at(1 - 0.3 * span, -0.04), at(1 - 0.68 * span, 0), at(tip ?? 0, 0.27)];
   const strands = [];
-  const many = Math.round(cols * (tip === null ? 2.1 : 2.6 * span));
-  for (let n = 0; n < many; n++) {
+  for (let n = 0; n < Math.round(cols * 2.1); n++) {
     const z = rnd();
-    let x;
-    let y;
-    let reach;
-    let place;
-    if (tip === null) {
-      place = 1 - rnd() ** 1.5 * (cols > 110 ? 0.62 : 0.8); // thick at the right edge, open on the left
-      [x, y] = [place * wide, topY - 12 * z];
-      reach = tall * (0.2 + 0.95 * noise((place * wide) / 150 + seed, 3)) * (0.35 + 0.65 * ((place - 0.3) / 0.7)) * rnd.range(0.55, 1);
-    } else {
-      const t = rnd() ** 1.15; // 0 at the edge of the screen, 1 at the tip
-      [x, y] = bezier(curve, t);
-      place = x / wide;
-      // Locks of different length, long by the edge and short at the tip.
-      reach = (topY + tall * 0.97 - y) * (1 - 0.62 * t) * (0.42 + 0.75 * noise(x / 120 + seed, 3)) * rnd.range(0.5, 1);
-    }
+    const place = 1 - rnd() ** 1.5 * (cols > 110 ? 0.62 : 0.8); // thick at the right edge, open on the left
+    const x = place * wide;
+    // Loose strands start at their own height, in tufts, so no straight edge cuts them.
+    const y = topY + (loose ? tall * (0.04 + 0.34 * noise(x / 70 + seed, 9) + 0.16 * rnd()) : -12 * z);
+    const reach = tall * (0.2 + 0.95 * noise(x / 150 + seed, 3)) * (0.35 + 0.65 * ((place - 0.3) / 0.7)) * rnd.range(0.55, 1);
     const steps = Math.max(3, Math.round(Math.min(reach, topY + tall - y) / STEP));
     const cos = new Float32Array(steps);
     const sin = new Float32Array(steps);
     const lights = new Float32Array(steps);
-    // From a bough the leaves leave along it and then fall.
-    let angle = tip === null ? Math.PI / 2 + rnd.range(-0.1, 0.5) : Math.PI / 2 + rnd.range(-0.25, 1.1);
+    let angle = Math.PI / 2 + rnd.range(-0.1, 0.5);
     for (let k = 0; k < steps; k++) {
       const f = k / steps;
       angle += (Math.PI / 2 + 0.16 - angle) * 0.1 + 0.04 * Math.sin(k * 0.7 + n);
@@ -344,27 +325,7 @@ export function createBandScene(cols, rows, aspect, { tip = null, seed = 7 } = {
     }
     strands.push({ x, y, depth: 0.42 + 0.58 * z, steps, length: steps, cos, sin, lights, phase: rnd() * TAU });
   }
-  const scene = createWillowScene(cols, rows, aspect, { strands, drift: [] }, view);
-  if (tip !== null) scene.trunk = bakeBough(cols, rows, view, curve);
-  return scene;
-}
-
-/** Cells of a bough that lies along `curve`, thick at its start. */
-function bakeBough(cols, rows, view, curve) {
-  const cells = new Map();
-  for (let i = 400; i >= 0; i--) {
-    const t = i / 400;
-    const [x, y] = bezier(curve, t);
-    const half = 1.15 * (1 - t) ** 0.8; // in rows
-    const cx = Math.floor(x * view.kx + view.ox);
-    for (let d = -half; d <= half + 0.01; d += 0.5) {
-      const cy = Math.floor(y * view.ky + view.oy + d);
-      if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) continue;
-      const shade = clamp01((0.62 - 0.3 * (d / (half || 1))) * (0.45 + 0.9 * noise(x / 40, d * 3 + 5)) * (1 - 0.35 * t));
-      cells.set(cy * cols + cx, [BARK[Math.min(BARK.length - 1, Math.floor(shade ** 0.8 * BARK.length))], BARK_SWATCH + Math.min(BARK_TONES - 1, Math.floor(shade * 1.1 * BARK_TONES))]);
-    }
-  }
-  return [...cells].map(([cell, [glyph, swatch]]) => [cell, glyph, swatch]);
+  return createWillowScene(cols, rows, aspect, { strands, drift: [] }, view);
 }
 
 function drawGrass(scene, phase, glyphs, swatches, mask) {

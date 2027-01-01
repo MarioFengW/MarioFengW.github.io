@@ -14,7 +14,7 @@ const themePalette = () => (document.documentElement.dataset.theme === 'light' ?
 function copyMask(wrap, rect, cols, rows) {
   // The strips open around the text of the section that they hang over.
   const strip = wrap.closest('.wind-top');
-  const copy = strip ? (strip.nextElementSibling || strip.parentElement).querySelectorAll('h1, h2, .pf-lead, .pf-cover-line, a') : wrap.parentElement?.querySelectorAll('[data-clearing]');
+  const copy = strip ? strip.parentElement.querySelectorAll('h1, h2, .pf-lead, .pf-cover-line, a') : wrap.parentElement?.querySelectorAll('[data-clearing]');
   const blocks = [...(copy ?? [])].map((node) => {
     const r = textBox(node);
     return { left: r.left - rect.left, right: r.right - rect.left, top: r.top - rect.top, bottom: r.bottom - rect.top };
@@ -104,17 +104,12 @@ export default function WillowField({ grow = createWillowScene }) {
   );
 }
 
-// One function per tip, always the same one, so the tree is not grown again on every render.
-const growers = new Map();
-const growTo = (tip) => {
-  if (!growers.has(tip)) growers.set(tip, (cols, rows, aspect) => createBandScene(cols, rows, aspect, { tip: tip === null || cols > 110 ? tip : Math.min(tip, 0.42) }));
-  return growers.get(tip);
-};
+const growLoose = (cols, rows, aspect) => createBandScene(cols, rows, aspect, 7, true);
 
 /**
- * Branches of the opening willow over the start of a section, behind its text: on a bough
- * that reaches `tip` of the width, or straight from the top edge without it.
+ * Branches of the opening willow behind a title. On a cover they hang from its top edge;
+ * `loose` ones come out of the dark at different heights, where there is no edge to hang from.
  */
-export function Branches({ tip = null }) {
-  return <div className={`wind-top${tip === null ? '' : ' has-bough'}`} aria-hidden="true"><div><WillowField grow={growTo(tip)} /></div></div>;
+export function Branches({ loose = false }) {
+  return <div className="wind-top" aria-hidden="true"><div><WillowField grow={loose ? growLoose : createBandScene} /></div></div>;
 }

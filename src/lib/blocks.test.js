@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scenes } from './blocks';
 
-const sizes = [[160, 70], [160, 84], [80, 78], [80, 50], [80, 66]];
+const sizes = [[160, 70], [160, 84], [80, 78], [80, 50], [80, 66], [160, 104], [80, 62]];
 
 describe('figures made of squares', () => {
   Object.entries(scenes).forEach(([name, scene]) => {

@@ -3,7 +3,10 @@ import Header from './Header';
 import CommandPalette from './CommandPalette';
 import Blocks, { BlocksCanvas, useSteps } from './Blocks';
 import Leaves from './Leaves';
-import { Branches } from './WillowField';
+import Cover from './Cover';
+import Beats from './Beats';
+import { useArrived } from './Opening';
+import { scenes } from '../lib/blocks';
 import useReducedMotion from '../hooks/useReducedMotion';
 import { caseOrder, cases } from '../data/cases';
 
@@ -89,6 +92,26 @@ function Body({ text = [], steps, after, table }) {
   );
 }
 
+/** A part of a project that is told by a figure or by bars, with little text beside it. */
+function Chapter({ heading, scene, text, steps, table }) {
+  const items = steps ? steps.map((s) => ['', s]) : scene ? scenes[scene].steps : [];
+  const [index, choose, ref] = useSteps(Math.max(1, items.length), 3.4, true);
+  const [arrived, seen] = useArrived(0.2);
+  const bars = table && <Table {...table} />;
+  return (
+    <section className="ch" ref={seen} data-arrived={arrived}>
+      <div className="ch-text">
+        <h2>{heading}</h2>
+        {text?.map((p) => <p key={p}>{p}</p>)}
+        {items.length > 1 ? <Beats items={items} now={index} choose={choose} label={heading} /> : items[0]?.[1] && <p className="pf-note">{items[0][1]}</p>}
+        {scene && bars}
+      </div>
+      <div className="ch-figure" ref={ref}>{scene ? <BlocksCanvas name={scene} step={index} /> : bars}</div>
+    </section>
+  );
+}
+const isChapter = (s) => s.scene || (s.table && !s.table.words);
+
 /** The page of one project (src/data/cases.js). */
 export default function CasePage({ slug }) {
   const item = cases[slug];
@@ -100,12 +123,9 @@ export default function CasePage({ slug }) {
       <Header subpage />
       <main id="main" className={`pf pf-case is-${item.kind}`}>
         <Leaves />
-        <header className="pf-cover">
+        <Cover title={item.title} line={item.line}>
           <p><a href="/#projects" data-no-transition="">All work</a></p>
-          <h1>{item.title}</h1>
-          <p className="pf-cover-line">{item.line}</p>
-          <Branches />
-        </header>
+        </Cover>
         <dl className="pf-facts">
           {item.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
@@ -115,8 +135,9 @@ export default function CasePage({ slug }) {
         </section>
         {item.figure && <Blocks name={item.figure.scene} heading={item.figure.heading} />}
         <Big {...item.big} />
+        <div className="chs">{item.sections.filter(isChapter).map((s) => <Chapter key={s.heading} {...s} />)}</div>
         <section className="pf-section pf-more" aria-label="Details">
-          {item.sections.map((s) => (
+          {item.sections.filter((s) => !isChapter(s)).map((s) => (
             <details key={s.heading}>
               <summary><h2>{s.heading}</h2></summary>
               <Body {...s} />

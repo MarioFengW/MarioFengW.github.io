@@ -6,20 +6,8 @@
 // [x, y, text, align]. The number of squares of a scene never changes: each keeps its
 // place in the list, and that is what lets it travel. Pure functions only (no DOM).
 
-const hash = (i, k = 0) => {
-  const v = Math.sin(i * 127.1 + k * 311.7 + 17.3) * 43758.5453;
-  return v - Math.floor(v);
-};
-/** A fixed shuffle of 0..n-1. */
-const shuffle = (n, k) => Array.from({ length: n }, (_, i) => i).sort((a, b) => hash(a, k) - hash(b, k));
-const rankOf = (order) => order.reduce((out, v, i) => { out[v] = i; return out; }, []);
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-/** Centre of cell i in a grid of `cols` whose centre is (cx, cy). */
-const cell = (i, n, cols, cx, cy, pitch) => {
-  const rows = Math.ceil(n / cols);
-  return [cx + ((i % cols) - (cols - 1) / 2) * pitch, cy + (Math.floor(i / cols) - (rows - 1) / 2) * pitch];
-};
-const narrow = (W) => W < 120;
+import { chapters } from './chapters';
+import { cell, clamp, hash, narrow, rankOf, shuffle } from './squares';
 
 /* ---------------------------------------------------------------- trips --- */
 const TRIP_RATES = [83, 66, 44];
@@ -352,4 +340,26 @@ const defects = {
   },
 };
 
-export const scenes = { trips, memory, car, views, release, flag, donation, match, pipeline, letters, defects };
+/* ------------------------------------------------------------ checkups --- */
+// Of 100 checkups, 34 are flagged. About 10 have a first detection, 7 of them flagged.
+const checkupOrder = shuffle(100, 31);
+const checkups = {
+  label: 'One hundred checkups as squares: 34 are flagged, and 7 of the 10 first detections are among them.',
+  steps: [['The test', 'One square for every 100th part of the checkups.'], ['Flagged', 'The model sets 34 of every 100 apart.'], ['Found', 'About 7 of every 10 first detections are among them.']],
+  at(step, t, W, H) {
+    const pitch = narrow(W) ? 4.4 : 6;
+    const [left, right] = [W * 0.3, W * 0.8];
+    const blocks = checkupOrder.map((place, i) => {
+      const flagged = i < 34;
+      const detected = step === 2 && (i < 7 || (i >= 34 && i < 37));
+      const [x, y] = step === 0 ? cell(place, 100, 14, W / 2, H / 2, pitch) : flagged ? cell(i, 34, 5, right, H * 0.46, pitch) : cell(i - 34, 66, 9, left, H * 0.46, pitch);
+      if (detected) return [x, y, pitch * 0.95, 'amber', 1];
+      return [x, y, pitch * (step === 0 || flagged ? 0.74 : 0.5), step === 0 || flagged ? 'tone' : 'faint', step === 2 ? 0.55 : 1];
+    });
+    const foot = H * 0.46 + pitch * 5.2;
+    const labels = step === 0 ? [] : step === 1 ? [[left, foot, '66 are not', 'center'], [right, foot, '34 flagged', 'center']] : [[left, foot, '3 missed', 'center'], [right, foot, '7 found', 'center']];
+    return { blocks, labels };
+  },
+};
+
+export const scenes = { trips, memory, checkups, car, views, release, flag, donation, match, pipeline, letters, defects, ...chapters };

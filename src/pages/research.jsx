@@ -3,7 +3,7 @@ import Header from '../components/Header';
 import CommandPalette from '../components/CommandPalette';
 import Leaves from '../components/Leaves';
 import Note from '../components/Note';
-import { Branches } from '../components/WillowField';
+import Opening from '../components/Opening';
 import { GROUPS, notes } from '../lib/notes';
 
 /** One note at a time. The address keeps the chosen one (#attention), so it can be shared. */
@@ -35,11 +35,7 @@ export default function NotesPage() {
       <Header subpage />
       <main id="research-top" className="pf nt">
         <Leaves />
-        <Branches tip={0.46} />
-        <header className="nt-top">
-          <h1>Notes</h1>
-          <p className="pf-lead">{notes.length} ideas from machine learning that I keep coming back to. Each one has a figure you can move.</p>
-        </header>
+        <div className="nt-open"><Opening as="h1" title="Notes" line={`${notes.length} ideas from machine learning that I keep coming back to. Each one has a figure you can move.`} /></div>
 
         <nav className="nt-menu" aria-label="Notes" ref={menu}>
           <div className="pf-choose" role="group" aria-label="Topic">

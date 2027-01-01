@@ -1,19 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { BlocksCanvas, useSteps } from './Blocks';
+import Beats from './Beats';
 import { startOf } from '../lib/notes';
+import { beats } from '../lib/beats';
 
 /** One idea: a few lines, a figure made of squares, its controls and what it measures. */
 export default function Note({ note, hidden = false }) {
-  const { id, title, text, hint, link, controls } = note;
-  const main = controls.find((c) => c.auto);
-  // The main control moves by itself, once, and rests where the idea shows best, until somebody takes it.
-  const walk = useMemo(() => [...main.values.slice(main.start), ...('rest' in main ? [main.rest] : [])], [main]);
-  const [auto, choose, ref] = useSteps(walk.length, 1.5);
-  const [own, setOwn] = useState({});
-  const state = useMemo(() => ({ ...startOf(note), [main.key]: walk[auto], ...own }), [note, main, walk, auto, own]);
+  const { id, title, text, link, controls } = note;
+  const told = beats[id];
+  // The note tells itself, sentence by sentence, until somebody takes a control.
+  const [beat, choose, ref] = useSteps(told.length, 4.5, true);
+  const [own, setOwn] = useState(null);
+  const state = useMemo(() => own || { ...startOf(note), ...told[beat][1] }, [note, told, beat, own]);
   const pick = (key, value) => {
-    choose(auto); // stops the walk where it is
-    setOwn((old) => ({ ...old, [main.key]: state[main.key], [key]: value }));
+    choose(beat); // stops the story where it is
+    setOwn({ ...state, [key]: value });
   };
   return (
     <section id={id} className="pf-section nt-note" hidden={hidden} aria-labelledby={`h-${id}`}>
@@ -21,7 +22,7 @@ export default function Note({ note, hidden = false }) {
         <h2 id={`h-${id}`}>{title}</h2>
         {/* Our own text, from lib/notes.js. */}
         <p dangerouslySetInnerHTML={{ __html: text }} />
-        <p>{hint}</p>
+        <Beats items={told.map(([sentence]) => ['', sentence])} now={own ? -1 : beat} choose={(i) => { setOwn(null); choose(i); }} label={`${title}, step by step`} />
         {link && <p><a href={link[1]} data-no-transition="">{link[0]}</a></p>}
       </div>
       <div className="nt-figure" ref={ref}>

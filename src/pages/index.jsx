@@ -1,22 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import Header from '../components/Header';
 import Hero from '../components/Hero';
-import WorkIndex from '../components/WorkIndex';
+import WorkStage from '../components/WorkStage';
 import PageTransition from '../components/PageTransition';
 import BootScreen from '../components/BootScreen';
 import PageNebula from '../components/PageNebula';
 import CommandPalette from '../components/CommandPalette';
-import Timeline from '../components/Timeline';
-import { BlocksCanvas, useSteps } from '../components/Blocks';
+import Path from '../components/Path';
+import Ideas from '../components/Ideas';
 import Leaves from '../components/Leaves';
-import { Branches } from '../components/WillowField';
-import { scenes } from '../lib/blocks';
-import { notes, startOf } from '../lib/notes';
-import { certificates, experience, profile, socials } from '../data/content';
-
-// Each note opens with the state that shows its idea best.
-const SHOWN = { 'gradient-descent': { rate: 1.5 }, ridge: { degree: 9, lambda: 0.1 }, neighbours: { k: 7 }, trees: { depth: 4 }, 'gmm-em': { round: 9 }, components: { angle: 30 }, diffusion: { time: 200, schedule: 'cosine' }, bits: { bits: 3 }, reward: { rounds: 12, gamma: 0.95 } };
-const STATES = notes.map((note) => ({ ...startOf(note), ...SHOWN[note.id] }));
+import Opening, { Windblown } from '../components/Opening';
+import { notes } from '../lib/notes';
+import { certificates, profile, socials } from '../data/content';
 
 /** The sky belongs to the opening screen, so it stops once that screen is gone. */
 function useOpeningVisible() {
@@ -29,51 +24,6 @@ function useOpeningVisible() {
     return () => observer.disconnect();
   }, []);
   return visible;
-}
-
-/** One job: a figure, a number and one line. The rest opens on request. */
-function Job({ organization, period, title, short, big, figure, points, stack, page }) {
-  const [step, , ref] = useSteps(scenes[figure].steps.length, 2.6, true);
-  return (
-    <li ref={ref}>
-      <BlocksCanvas name={figure} step={step} />
-      <div className="pf-jobtext">
-        <h3>{organization.replace('Tecnológico', 'Tec')}</h3>
-        <p className="pf-when">{title.replace(' — ', ': ')}<br />{period}</p>
-        <p className="pf-jobbig"><strong>{big[0]}</strong> {big[1]}</p>
-        <p>{short}</p>
-        <details>
-          <summary>What I did</summary>
-          <ul>{points.map((point) => <li key={point}>{point}</li>)}</ul>
-          <p className="pf-stack">{stack.join(', ')}</p>
-        </details>
-        {page && <p><a href={page} data-no-transition="">See the project</a></p>}
-      </div>
-    </li>
-  );
-}
-
-/** The notes, one at a time: a figure, its idea and a square for each of the others. */
-function Ideas() {
-  const [step, choose, ref] = useSteps(notes.length, 4, true);
-  const { id, title, hint } = notes[step];
-  return (
-    <section id="notes" className="pf-section" aria-labelledby="h-notes" ref={ref}>
-      <h2 id="h-notes">Notes</h2>
-      <p className="pf-lead">{notes.length} ideas from machine learning, each with something to move.</p>
-      <div className="pf-ideas">
-        <div className="pf-idea">
-          <h3>{title}</h3>
-          <p>{hint}</p>
-          <p><a href={`/research/#${id}`} data-no-transition="">Open this note</a></p>
-          <div className="pf-dots" role="group" aria-label="Choose a note">
-            {notes.map((n, i) => <button key={n.id} type="button" aria-label={n.title} title={n.title} aria-pressed={i === step} onClick={() => choose(i)} />)}
-          </div>
-        </div>
-        <BlocksCanvas scene={notes[step]} step={STATES[step]} />
-      </div>
-    </section>
-  );
 }
 
 export default function HomePage() {
@@ -89,32 +39,31 @@ export default function HomePage() {
         <Hero />
         <div className="pf">
           <Leaves />
-          <WorkIndex />
+          <WorkStage />
 
-          <Branches tip={0.4} />
           <section id="experience" className="pf-section" aria-labelledby="h-exp">
-            <h2 id="h-exp">Experience</h2>
-            <Timeline />
-            <ol className="pf-jobs">
-              {experience.map((job) => <Job key={job.title} {...job} />)}
-            </ol>
-            <h3 className="pf-sub">Certificates</h3>
-            <ul className="pf-certs">{certificates.map(([name, from]) => <li key={name}><strong>{name}</strong>{from}</li>)}</ul>
+            <Opening id="h-exp" title="Experience" line="One square is one month. The latest comes first." />
+            <Path />
+            <ul className="pf-certs" aria-label="Certificates">{certificates.map(([name, from]) => <li key={name}><strong>{name}</strong>{from}</li>)}</ul>
           </section>
 
-          <Ideas />
-          <Branches tip={0.66} />
+          <section id="notes" className="pf-section" aria-labelledby="h-notes">
+            <Opening id="h-notes" title="Notes" line={`${notes.length} ideas from machine learning, each with a figure that you can move.`} />
+            <Ideas />
+          </section>
 
           <section id="contact" className="pf-section pf-contact" aria-labelledby="h-contact">
-            <h2 id="h-contact">{profile.status}.</h2>
-            <p className="pf-lead">{profile.intro}</p>
-            <a className="pf-mail" href={`mailto:${profile.email}`}>{profile.email}</a>
-            <ul className="pf-links">
-              {socials.filter((s) => s.label !== 'email').map((s) => (
-                <li key={s.label}><a href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a></li>
-              ))}
-              <li><a href={profile.resume} target="_blank" rel="noopener noreferrer">resume</a></li>
-            </ul>
+            <Opening id="h-contact" title="Contact" line={`${profile.status}.`} />
+            <a className="pf-mail" href={`mailto:${profile.email}`}><Windblown>{profile.email}</Windblown></a>
+            <div className="ct">
+              <p className="pf-lead">{profile.intro}</p>
+              <ul className="pf-links">
+                {socials.filter((s) => s.label !== 'email').map((s) => (
+                  <li key={s.label}><a href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a></li>
+                ))}
+                <li><a href={profile.resume} target="_blank" rel="noopener noreferrer">resume</a></li>
+              </ul>
+            </div>
           </section>
         </div>
       </main>

@@ -290,16 +290,17 @@ export const courseworkGroups = [
   },
 ];
 
-// The timeline: one square per month. [name, first month, last month, colour, detail]
+// The path of the experience section: one square per month.
+// [name, first month, last month, colour, detail, figure of the job in `experience`, or null and another figure]
 export const timeline = [
-  ['Computer Science degree', '2023-08', '2027-06', 'cream', 'Tec de Monterrey, Guadalajara. GPA 97/100.'],
-  ['Guadalahacks & TECoding', '2024-06', '2025-12', 'olive', 'On the board. Sessions to prepare students for hackathons: ideas, teams and code.'],
-  ['Tomato defects, research', '2024-09', '2024-11', 'blue', 'Computer vision for fresh tomatoes.'],
-  ['Amco International', '2024-11', '2025-05', 'amber', 'Data Analyst Intern.'],
-  ['PawnGuard', '2025-09', '2026-06', 'olive', 'On the board. We organised the Hack2Dawn security competition, with 70 participants.'],
-  ['EPAM Systems', '2025-12', '2026-03', 'amber', 'Cloud and DevOps program, with a certificate.'],
-  ['MultiView, research', '2026-01', '2026-12', 'blue', 'Attacks on connected devices. It is still going on.'],
-  ['National Taiwan University', '2026-08', '2026-12', 'cream', 'Exchange semester in Taipei.'],
+  ['Computer Science degree', '2023-08', '2027-06', 'cream', 'Tec de Monterrey, Guadalajara. GPA 97/100.', null, 'degree'],
+  ['Guadalahacks & TECoding', '2024-06', '2025-12', 'olive', 'On the board. Sessions to prepare students for hackathons: ideas, teams and code.', null, 'workshop'],
+  ['Tomato defects, research', '2024-09', '2024-11', 'blue', 'Computer vision for fresh tomatoes.', 'defects'],
+  ['Amco International', '2024-11', '2025-05', 'amber', 'Data Analyst Intern.', 'letters'],
+  ['PawnGuard', '2025-09', '2026-06', 'olive', 'On the board. We organised the Hack2Dawn security competition, with 70 participants.', null, 'flag'],
+  ['EPAM Systems', '2025-12', '2026-03', 'amber', 'Cloud and DevOps program, with a certificate.', 'pipeline'],
+  ['MultiView, research', '2026-01', '2026-12', 'blue', 'Attacks on connected devices. It is still going on.', 'views'],
+  ['National Taiwan University', '2026-08', '2026-12', 'cream', 'Exchange semester in Taipei.', null, 'flight'],
 ];
 
 export const education = [

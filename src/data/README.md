@@ -7,6 +7,7 @@
 | Handover: the other six numbers | Mario's poster tables (private), 900 trials per number |
 | Copy or keep: 36 traces, 1.66 to 3.73x | Raw timings of the RTX 4090 runs: median masked time over median compact time |
 | Copy or keep: 1.03 to 1.18x | README of github.com/squarejellyfish/pp-final |
+| Next checkup: all numbers | Final report of the team, totals only. No records are kept here |
 | Car: path and 3.4 m/s | Recorded localization output of the final run |
 | Car: 111 s, 3.8 s, 3.9 m/s | Final presentation of the team |
 | MultiView: 82.56, 80.79, 20 of 20 | Result tables of the study |

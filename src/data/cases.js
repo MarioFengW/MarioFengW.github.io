@@ -23,12 +23,13 @@ export const cases = {
       ['8 obstacles', '44%', 'Mean of the simulated trips, ± 2 points.'],
     ] },
     sections: [
-      { heading: 'The rules', table: { caption: 'The same for every robot and every partner', words: true, head: ['', 'In the task'], rows: [['It senses', 'Its own motion, the force on its wrist, the bar, the goal and obstacles within 4 m'], ['It never sees', 'The partner, its plan or its role'], ['It succeeds', 'The bar rests at the goal within 45 seconds'], ['It fails', 'A grip lets go, something collides or time runs out']] } },
-      { heading: 'Two ways to train', text: ['In training, the partner of a robot is usually its own copy. With one obstacle, a robot trained that way arrives in 89% of trips with its copy and in 21% with robots it never met. So we tried two other ways, apart from each other, and then put them together for the first time.', 'The first method practises with partners that change role in the middle of a trip. Some lead firmly, some gently, some do nothing and some hesitate. It is charged for fighting a leader and for idling when nobody leads.', 'The second method practises with its own copies, with older robots and with a script. It also learns to guess what its partner does next, and it remembers the last five seconds.'] },
+      { heading: 'The rules', scene: 'sense', text: ['It succeeds if the bar rests at the goal within 45 seconds. It fails if a grip lets go, something collides or time runs out.'] },
+      { heading: 'The problem with copies', scene: 'partner', text: ['In training, the partner of a robot is usually its own copy. That does not prepare it for anybody else.'] },
+      { heading: 'Two ways to train', text: ['The first method practises with partners that change role in the middle of a trip. Some lead firmly, some gently, some do nothing and some hesitate. It is charged for fighting a leader and for idling when nobody leads.', 'The second method practises with its own copies, with older robots and with a script. It also learns to guess what its partner does next, and it remembers the last five seconds.', 'We tried them apart from each other, and then put them together for the first time.'] },
       { heading: 'Each method alone', text: ['Before they met, each method was tested with partners it had never seen, next to a control trained without its idea.'],
         table: { caption: 'Trips completed with partners never met in training', head: ['The method', 'Control', 'Method'], rows: [['Learns both roles', '12–14%', '49%', 1], ['Practises with many', '28%', '41%', 1]] } },
-      { heading: 'Who gives way', text: ['When the two robots prefer different sides of an obstacle, the pair takes the second robot’s side in 80% of trips: the first one gives way.', 'The front seat matters. With eight obstacles they arrive in 66% of trips with the first robot in front, and in 29% with the second. What is still missing is steering.'] },
-      { heading: 'What I built', text: ['A smaller version of the same question: one arm holds a block and the other has to take it. Trained with a single kind of partner, the receiver stalls when the other arm behaves differently. I trained it with several.'],
+      { heading: 'Who gives way', scene: 'carry', text: ['The front seat matters. With eight obstacles they arrive in 66% of trips with the first robot in front, and in 29% with the second. What is still missing is steering.'] },
+      { heading: 'What I built', scene: 'handover', text: ['A smaller version of the same question: one arm holds a block and the other has to take it. Trained with a single kind of partner, the receiver stalls when the other arm behaves differently. I trained it with several.'],
         table: { caption: 'Success of the receiver, 900 simulated trials per number', head: ['The partner', 'One kind', 'Several'], rows: [['Waits', '7%', '95%', 1], ['Comes closer', '31%', '91%', 1], ['Lets go too early', '28%', '56%', 1], ['Lets go late', '90%', '78%'], ['As in training', '96%', '95%']] } },
       { heading: 'What it does not show', text: ['All of it is simulation. Nobody has tested it with people or with real robots yet.', 'Practising with several partners is not free: with one that is late to let go, success fell from 90% to 78%.'] },
     ],
@@ -47,13 +48,37 @@ export const cases = {
       `${steps} ${steps === 1 ? 'step' : 'steps'}`, `${ratio.toFixed(1)}×`, 'Median of 36 traces on an RTX 4090: time with a mask divided by time after copying. Below 1×, the mask wins.',
     ]) },
     sections: [
-      { heading: 'How we measured it', text: ['We replayed the same memory in every version, with the shape that Qwen3-8B uses: the same survivors in the same positions. A slower and more exact calculation on the processor checked that the answers were right.', 'We repeated it on three graphics cards, an RTX 4090, a 3090 and a 5070 Ti, to see if the rule travels from one to another.'] },
+      { heading: 'How we measured it', scene: 'cards', text: ['The memory has the shape that Qwen3-8B uses. A slower and more exact calculation on the processor checked that the answers were right.'] },
       { heading: 'What came out', text: ['From eight steps on, copying was faster in every setting we tried. At 64 steps it was between 1.66 and 3.73 times faster. The mask is reliably faster only in the first two steps.'],
         table: { caption: 'How much faster copying is at 64 steps', head: ['The card', 'Least', 'Most'], rows: [['RTX 4090', '1.66×', '3.73×', 1], ['RTX 3090', '1.18×', '3.70×', 1], ['RTX 5070 Ti', '1.79×', '3.79×', 1]] } },
-      { heading: 'What it costs', text: ['Copying needs room for both versions at once, so the peak of memory grows by 24 to 50%. With very little memory left, sometimes only the mask fits.', 'A small controller chooses between the two. It takes about half a millisecond to decide.'] },
+      { heading: 'What it costs', scene: 'peak', text: ['With very little memory left, sometimes only the mask fits. A small controller chooses between the two. It takes about half a millisecond to decide.'] },
       { heading: 'What it does not show', text: ['These numbers time the attention step alone. In a complete run of Qwen3-8B the gain is smaller, from 1.03 to 1.18 times.', 'There is a third way: read the survivors through an index of tokens. It avoids the copy and is as fast.'] },
     ],
     links: [['Paper and code', 'https://github.com/squarejellyfish/pp-final']],
+  },
+  'next-checkup': {
+    title: 'The Next Checkup', kind: 'research',
+    line: 'After a clear liver scan, who should repeat it, and when?',
+    description: 'A model that estimates the risk of a first detection of fatty liver at the next health checkup. It finds 72% of them by flagging 34% of the checkups.',
+    facts: [['When', 'September to December 2026'], ['Team', 'Five people, National Taiwan University'], ['My part', 'The experiments'], ['Tools', 'Python, PyTorch, TabM, MambaTab, LightGBM']],
+    intro: ['The question', [
+      'An ultrasound shows no fatty liver today. Nothing tells that person when to scan again. We estimate the risk that it appears at the next checkup, from the measurements of the last one.',
+    ]],
+    big: { scene: 'checkups', heading: 'One test, on later years', label: 'Step', choices: [
+      ['The test', '19,677', 'Checkups from 2011 on. The models learned only from earlier years.'],
+      ['Flagged', '34%', 'Of those checkups have an estimated risk of 10% or more.'],
+      ['Found', '72%', 'Of the first detections are among the flagged ones. The other 28% are missed.'],
+    ] },
+    sections: [
+      { heading: 'The data', scene: 'years', text: ['Health checkups of 62,660 adults in Taiwan, from 1996 to 2016, with the air pollution of the area where they lived. This page shows only totals: there are no records or details of any person.'] },
+      { heading: 'Three models', scene: 'anydate', text: ['All of them saw the same checkups. TabM, a neural network for tables, had the lowest error, by a small margin. We also taught it to give a risk for any date, and not only for the next visit.'],
+        table: { caption: 'In the final test: first the ranking (AUROC), then the error (Brier)', words: true, head: ['The model', 'Ranking (AUROC, higher is better)', 'Error (Brier, lower is better)'], rows: [['TabM', '0.780', '0.0776', 1], ['LightGBM', '0.777', '0.0781'], ['MambaTab', '0.775', '0.0780']] } },
+      { heading: 'What helps', text: ['Adding an older checkup to the latest one gave no clear gain. Body mass index and the time since the last checkup weigh the most.'],
+        table: { caption: 'Gain in ranking with TabM (AUROC)', head: ['', 'Gain'], rows: [['The latest checkup, instead of the one before', '0.023'], ['Adding air pollution', '0.010']] } },
+      { heading: 'What it does not show', text: ['It is a study and not medical advice. The limit of 10% was our choice and no clinic has validated it.', 'The ranking is weaker in men and in people with a body mass index of 24 or more. It has not been tested outside this group of people.'] },
+      { heading: 'Credit', text: ['This work was done at National Taiwan University, by a team of five, in its course on artificial intelligence and medicine. We had access to the data through the university.'] },
+    ],
+    links: [],
   },
   autosdv: {
     title: 'AutoSDV', kind: 'research',
@@ -68,8 +93,8 @@ export const cases = {
       ['Top speed', '3.4 m/s', 'By its own position estimate. The wheels say 3.9 m/s, but they slip.'],
     ] },
     sections: [
-      { heading: 'The map and the lanes', text: ['Autoware, the software that drives it, was made for full-size cars. Most of the work was making it behave in a corridor.', 'We recorded the corridor with the car’s laser sensor and built the map from it, without the people who were walking by.', 'A script draws the lanes from measurements of that map. When something had to move, we changed a number and drew them all again.'] },
-      { heading: 'What went wrong first', steps: ['The car hit a doorway while it was still turning. We made the loop tighter and moved it deeper into the room.', 'After the U-turn it lost its place on the map, because one sensor arrived late. A teammate found the delay and corrected it.', 'It crept forward when the box flickered out of its view. It now keeps waiting for 2.5 seconds before it believes the way is clear.'] },
+      { heading: 'The map and the lanes', scene: 'mapping', text: ['Autoware, the software that drives it, was made for full-size cars. Most of the work was making it behave in a corridor. When a lane had to move, we changed a number and drew them all again.'] },
+      { heading: 'What went wrong first', scene: 'mistakes', steps: ['The car hit a doorway while it was still turning. We made the loop tighter and moved it deeper into the room.', 'After the U-turn it lost its place on the map, because one sensor arrived late. A teammate found the delay and corrected it.', 'It crept forward when the box flickered out of its view. It now keeps waiting for 2.5 seconds before it believes the way is clear.'] },
       { heading: 'What it does not do', text: ['The car waits for an obstacle. It does not steer around it. We tried that in the simulator, and the result changed from one run to the next, so we chose to stop and wait.'] },
     ],
     links: [['Code', 'https://github.com/MarioFengW/AutoSDV']],
@@ -85,8 +110,8 @@ export const cases = {
       ['One model', '80.79%', 'The same data, with all the features at once.'],
     ] },
     sections: [
-      { heading: 'The data', text: ['A public dataset with 27.8 million network flows. Some attacks are far rarer than others, so we took at most 50,000 flows of each common class and every flow of the rare ones.', 'We also create synthetic examples of the two rarest classes. We do it inside each training fold, so that none of them leaks into the test.'] },
-      { heading: 'How sure it is', text: ['We repeated the comparison with 20 random splits of the data. The four views were ahead in all 20. Accuracy went from 89.02% to 90.18%.', 'Most of the gain is in rare attacks. For brute-force attacks the F1 score rises by 8 points, mainly because there are fewer false alarms.'] },
+      { heading: 'The data', scene: 'balance', text: ['A public dataset with 27.8 million network flows. The synthetic examples are made inside each training fold, so that none of them leaks into the test.'] },
+      { heading: 'How sure it is', scene: 'splits', text: ['Accuracy went from 89.02% to 90.18%.', 'Most of the gain is in rare attacks. For brute-force attacks the F1 score rises by 8 points, mainly because there are fewer false alarms.'] },
       { heading: 'What it does not show', text: ['All 20 splits come from one dataset, so this does not show how it would do on another network. When we test on recordings that no model saw in training, every model falls to about 50%.'] },
     ],
     links: [['Research program', 'https://nextgenscientist.mx/']],
@@ -96,14 +121,15 @@ export const cases = {
     line: 'Project management with an AI assistant, running on Oracle Cloud.',
     description: 'A project management platform with an AI assistant on Oracle Cloud. The team used 35% fewer hours than estimated over four sprints.',
     facts: [['When', 'February to June 2026'], ['Where', 'Tecnológico de Monterrey'], ['My part', 'Deployment, browser tests and reports'], ['Tools', 'Next.js, Spring Boot, Oracle ADB, OKE, Docker, Selenium']],
-    intro: ['What it does', ['A team plans its sprints and moves its tasks on the web or through Telegram. When someone moves a task, everyone sees it at once.', 'At the end of a sprint, the assistant writes the report. It first looks for the five most similar sprints of the same project, so it compares with what really happened before.']],
+    intro: ['What it does', ['A team plans its sprints and moves its tasks on the web or through Telegram. When someone moves a task, everyone sees it at once.']],
     figure: { scene: 'release', heading: 'How a version goes out' },
     big: { heading: 'Four sprints', label: 'Measurement', choices: [
       ['Hours', '35%', 'Fewer hours than estimated.'],
       ['Finished', '71%', 'Of the planned sprint work was completed.'],
     ] },
     sections: [
-      { heading: 'What I built', steps: ['Most of that release process, on Oracle Cloud with Kubernetes and Docker.', 'The Selenium tests that run inside it.', 'The charts and filters of the team’s indicators, and their PDF report.'] },
+      { heading: 'The report of a sprint', scene: 'sprints', text: ['When a sprint ends, the assistant writes its report.'] },
+      { heading: 'What I built', scene: 'wall3', steps: ['Most of that release process, on Oracle Cloud with Kubernetes and Docker.', 'The Selenium tests that run inside it.', 'The charts and filters of the team’s indicators, and their PDF report.'] },
     ],
     links: [['Code', 'https://github.com/JRV-XVI/oci-chatbot']],
   },
@@ -116,8 +142,8 @@ export const cases = {
     figure: { scene: 'flag', heading: 'What a challenge hides' },
     big: { heading: 'Who came', choices: [['', '70', 'People competing.']] },
     sections: [
-      { heading: 'What I built', steps: ['The look of the site: the colours, the background, the noise and the glitch effect.', 'The home page, the questions and support section and the text about the event.', 'The page of challenges.', 'The profile and the view to join a team.', 'The phone version of those pages.'] },
-      { heading: 'The challenges', text: ['They covered web exploitation, reverse engineering and cryptography.'] },
+      { heading: 'What I built', scene: 'wall5', steps: ['The look of the site: the colours, the background, the noise and the glitch effect.', 'The home page, the questions and support section and the text about the event.', 'The page of challenges.', 'The profile and the view to join a team.', 'The phone version of those pages.'] },
+      { heading: 'The challenges', scene: 'kinds', text: ['They covered three areas.'] },
     ],
     links: [['Visit the site', 'https://hack.pawnguard.org']],
   },
@@ -130,8 +156,8 @@ export const cases = {
     figure: { scene: 'donation', heading: 'The way of a donation' },
     big: { heading: 'The states of a donation', choices: [['', '7', 'Everyone sees the change as it happens.']] },
     sections: [
-      { heading: 'Which vehicle goes', text: ['When a driver accepts a donation, the app chooses among their vehicles. It leaves out the ones that are busy, and keeps those that can take that weight and that kind of load.'] },
-      { heading: 'What I built', steps: ['The structure of the app, from the first screen to the sign-up.', 'The session that stays open between visits.', 'The cards that move a donation forward, different for each role.', 'Notifications from one person to another.', 'The export to CSV: donors get their own donations and staff get all of them.'] },
+      { heading: 'Which vehicle goes', scene: 'fleet', text: ['When a driver accepts a donation, the app chooses among their vehicles.'] },
+      { heading: 'What I built', scene: 'wall5', steps: ['The structure of the app, from the first screen to the sign-up.', 'The session that stays open between visits.', 'The cards that move a donation forward, different for each role.', 'Notifications from one person to another.', 'The export to CSV: donors get their own donations and staff get all of them.'] },
       { heading: 'What it lacks', text: ['It has no automated tests, and the search screen still shows sample data.'] },
     ],
     links: [['Code', 'https://github.com/JRV-XVI/in-and-out']],
@@ -148,10 +174,11 @@ export const cases = {
       ['Kinds of help', '8+', 'Categories of educational support.'],
     ] },
     sections: [
-      { heading: 'What I built', steps: ['The database, with 17 migrations that create it step by step.', 'The models and the routes of the server.', 'The forms to register, to ask for help and to offer it.', 'The screens of the matches, with their approval and rejection.', 'Notifications for the three kinds of user: school, partner and administrator.'] },
+      { heading: 'The database', scene: 'stairs', text: ['It is created step by step, so anybody can build the same one from nothing.'] },
+      { heading: 'What I built', scene: 'wall5', steps: ['The database and its migrations.', 'The models and the routes of the server.', 'The forms to register, to ask for help and to offer it.', 'The screens of the matches, with their approval and rejection.', 'Notifications for the three kinds of user: school, partner and administrator.'] },
     ],
     links: [['Code', 'https://github.com/JRV-XVI/connect-the-schools']],
   },
 };
 
-export const caseOrder = ['who-leads', 'copy-or-keep', 'autosdv', 'multiview', 'forgetask', 'hack2dawn', 'in-and-out', 'connect-the-schools'];
+export const caseOrder = ['who-leads', 'copy-or-keep', 'next-checkup', 'autosdv', 'multiview', 'forgetask', 'hack2dawn', 'in-and-out', 'connect-the-schools'];
