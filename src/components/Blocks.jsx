@@ -3,7 +3,7 @@ import { scenes } from '../lib/blocks';
 import { isPaused, subscribe } from '../lib/nebulaFocus';
 import useReducedMotion from '../hooks/useReducedMotion';
 
-const COLOURS = { tone: '--tone', blue: '--accent', amber: '--glow', olive: '--ok', cream: '--signal', ink: '--ink', faint: '--square' };
+const COLOURS = { tone: '--tone', blue: '--accent', sky: '--sky', frost: '--frost', mist: '--mist', amber: '--glow', olive: '--olive', green: '--ok', cream: '--signal', ink: '--ink', faint: '--square' };
 
 // What a square looks like while the wind carries it, and the ones that stay faint: the
 // characters of the willow on the opening screen.

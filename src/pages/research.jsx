@@ -35,7 +35,7 @@ export default function NotesPage() {
       <Header subpage />
       <main id="research-top" className="pf nt">
         <Leaves />
-        <div className="nt-open"><Opening as="h1" title="Notes" line={`${notes.length} ideas from machine learning that I keep coming back to. Each one has a figure you can move.`} /></div>
+        <div className="nt-open"><Opening shape="right" as="h1" title="Notes" line={`${notes.length} ideas from machine learning that I keep coming back to. Each one has a figure you can move.`} /></div>
 
         <nav className="nt-menu" aria-label="Notes" ref={menu}>
           <div className="pf-choose" role="group" aria-label="Topic">

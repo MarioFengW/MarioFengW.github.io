@@ -42,11 +42,11 @@ export function Windblown({ children: text }) {
   );
 }
 
-/** How a section begins: its title on the left and the willow on the right. */
-export default function Opening({ as: Title = 'h2', id, title, line }) {
+/** How a section begins: its title, and the willow where its `shape` leaves room for it. */
+export default function Opening({ as: Title = 'h2', id, title, line, shape = 'right' }) {
   return (
-    <header className="op">
-      <Branches loose />
+    <header className={`op is-${shape}`}>
+      <Branches loose shape={shape} />
       <Title id={id}><Windblown>{title}</Windblown></Title>
       <p className="pf-lead">{line}</p>
     </header>

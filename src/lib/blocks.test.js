@@ -29,7 +29,7 @@ describe('figures made of squares', () => {
     const count = (name, step, colour) => scenes[name].at(step, 0, 160, 70).blocks.filter((b) => b[3] === colour && b[4] > 0).length;
     expect([0, 1, 2].map((s) => count('trips', s, 'tone'))).toEqual([83, 66, 44]);
     expect([0, 1, 2].map((s) => count('trips', s, 'ink'))).toEqual([1, 4, 8]);
-    expect(['blue', 'amber', 'olive', 'cream'].map((c) => count('views', 0, c))).toEqual([32, 27, 7, 3]);
+    expect(['blue', 'amber', 'green', 'cream'].map((c) => count('views', 0, c))).toEqual([32, 27, 7, 3]);
     expect(count('defects', 1, 'olive')).toBe(90);
     expect(count('letters', 1, 'amber')).toBe(45);
     expect(scenes.flag.at(1, 0, 160, 70).blocks).toHaveLength(70);

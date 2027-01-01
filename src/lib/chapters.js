@@ -395,7 +395,7 @@ const flight = {
     const arc = (k) => [W * (0.14 + 0.72 * k), H * (0.66 - 0.44 * Math.sin(Math.PI * k))];
     const k = (t * 0.2) % 1.25;
     return {
-      labels: [[W * 0.14, H * 0.9, 'Guadalajara', 'center'], [W * 0.86, H * 0.9, 'Taipei', 'center']],
+      labels: [[W < 420 ? 0 : W * 0.14, H * 0.9, 'Guadalajara', W < 420 ? 'left' : 'center'], [W * 0.86, H * 0.9, 'Taipei', 'center']],
       blocks: [
         ...list(30, (i) => [...arc((i + 2) / 33), unit * 0.4, i / 30 < k ? 'tone' : 'faint', 1]),
         ...[0, 1].flatMap((side) => list(9, (i) => [...cell(i, 9, 3, W * (side ? 0.86 : 0.14), H * 0.7, unit), unit * 0.8, side ? 'cream' : 'amber', 1])),

@@ -1,13 +1,16 @@
 import React, { useEffect, useRef } from 'react';
-import { clearOf, leafAt, leafCount } from '../lib/leaves';
+import { clearOf, leafAt, leafCount, SHED, shedAt } from '../lib/leaves';
+import { DRIFT_CHARS, driftSwatch, WILLOW_FPS, WILLOW_PALETTES, willowSwatches } from '../lib/willow';
 import { textBox } from '../lib/textBox';
 import { isPaused, subscribe } from '../lib/nebulaFocus';
 import useReducedMotion from '../hooks/useReducedMotion';
 
 const TEXT = 'h1, h2, h3, p, li, dt, dd, th, td, summary, button, label, a, strong, .bk-canvas';
-const FRAME = 1000 / 30;
 
-/** Leaves floating behind the whole page. They fade before they reach any text or figure. */
+/**
+ * The leaves of the opening tree behind the whole page: some loose, and some that fall from
+ * the branches of each section. They fade before they reach any text or figure.
+ */
 export default function Leaves() {
   const ref = useRef(null);
   const reduced = useReducedMotion();
@@ -21,7 +24,10 @@ export default function Leaves() {
     let clock = 20;
     let size = null;
     let boxes = null; // text, in page coordinates, read again every second
+    let branches = []; // the groups of branches, in page coordinates
+    let covers = [];
     let readAt = 0;
+    let drawn = ''; // the moment and the scroll of the last frame
     let visible = typeof IntersectionObserver === 'undefined';
 
     const measure = () => {
@@ -31,41 +37,57 @@ export default function Leaves() {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       const style = getComputedStyle(canvas);
-      size = { W: width, H: height, dpr, font: style.fontFamily, colour: {} };
-      ['--ok', '--glow', '--signal', '--accent'].forEach((c) => { size.colour[c] = style.getPropertyValue(c).trim() || style.color; });
+      const zoom = canvas.offsetWidth ? width / canvas.offsetWidth : 1;
+      const light = document.documentElement.dataset.theme === 'light';
+      const font = `500 ${(parseFloat(style.fontSize) || 13) * zoom}px ${style.fontFamily}`;
+      ctx.font = font;
+      const cell = ctx.measureText('M').width || 8;
+      size = { W: width, H: height, dpr, font, cell, line: (parseFloat(style.lineHeight) || 15) * zoom, unit: cell * 0.07, ink: light ? '#fff' : '#000', swatches: willowSwatches(light ? WILLOW_PALETTES.light : WILLOW_PALETTES.dark) };
       return true;
     };
     const read = () => {
-      boxes = [...page.querySelectorAll(TEXT)].map(textBox).filter((r) => r.width && r.height)
-        .map((r) => ({ left: r.left, right: r.right, top: r.top + window.scrollY, bottom: r.bottom + window.scrollY }));
+      const onPage = (r) => ({ left: r.left, right: r.right, top: r.top + window.scrollY, bottom: r.bottom + window.scrollY });
+      boxes = [...page.querySelectorAll(TEXT)].map(textBox).filter((r) => r.width && r.height).map(onPage);
+      branches = [...page.querySelectorAll('.wind-top > div')].map((node) => ({ ...onPage(node.getBoundingClientRect()), shape: node.parentElement.dataset.shape }));
+      covers = [...page.querySelectorAll('.pf-cover')].map((node) => onPage(node.getBoundingClientRect()));
     };
     const draw = () => {
       if (!size && !measure()) return;
       if (!boxes || clock - readAt > 1) { read(); readAt = clock; }
-      const { W, H, dpr } = size;
+      const { W, H, dpr, cell, line, unit } = size;
       const top = canvas.getBoundingClientRect().top + window.scrollY;
-      const near = boxes.filter((b) => b.bottom > top - 30 && b.top < top + H + 30).map((b) => ({ ...b, top: b.top - top, bottom: b.bottom - top }));
+      const inView = (list, far) => list.filter((b) => b.bottom > top - far && b.top < top + H + far).map((b) => ({ ...b, top: b.top - top, bottom: b.bottom - top }));
+      const near = inView(boxes, 30);
+      const bands = inView(covers, 0);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      for (let i = leafCount(W, H) - 1; i >= 0; i--) {
-        const leaf = leafAt(i, clock, W, H, window.scrollY);
-        const alpha = leaf.alpha * clearOf(near, leaf.x + leaf.size * 0.3, leaf.y - leaf.size * 0.3);
-        if (alpha < 0.02) continue;
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = size.colour[leaf.colour];
-        ctx.font = `700 ${leaf.size}px ${size.font}`;
-        ctx.fillText(leaf.char, leaf.x, leaf.y);
-      }
+      ctx.font = size.font;
+      ctx.textBaseline = 'top';
+      const put = ({ x, y, k, fade, kind }) => {
+        // Leaves go from cell to cell of the page, as on the opening screen.
+        const cx = Math.floor(x / cell) * cell;
+        const cy = Math.floor((y + top) / line) * line - top;
+        if (cx < -cell || cx > W || cy < -line || cy > H) return;
+        const open = clearOf(near, cx + cell / 2, cy + line / 2);
+        if (!open) return;
+        const { fg, a } = size.swatches[driftSwatch(k, fade)];
+        ctx.globalAlpha = a * open * Math.min(1, fade * 2);
+        ctx.fillStyle = bands.some((b) => cy > b.top && cy < b.bottom) ? size.ink : `rgb(${fg.map(Math.round).join(',')})`;
+        ctx.fillText(DRIFT_CHARS[kind], cx, cy);
+      };
+      for (let i = leafCount(W, H) - 1; i >= 0; i--) put(leafAt(i, clock, W, H, top, unit));
+      inView(branches, 300).forEach((b) => { for (let i = 0; i < SHED; i++) put(shedAt(i, clock, b, b.shape, unit)); });
+      ctx.globalAlpha = 1;
     };
     const still = () => reduced || isPaused();
     const tick = (now) => {
       frame = 0;
       if (!visible) return;
-      if (still() || now - last >= FRAME - 2) {
-        if (!still()) clock += Math.min(0.1, last ? (now - last) / 1000 : 0);
-        last = now;
-        draw();
-      }
+      if (!still()) clock += Math.min(0.1, last ? (now - last) / 1000 : 0);
+      last = now;
+      // The pace of the tree, and also every time that the page moves.
+      const moment = `${Math.floor(clock * WILLOW_FPS)} ${window.scrollY}`;
+      if (still() || !size || moment !== drawn) { drawn = moment; draw(); }
       if (!still()) frame = requestAnimationFrame(tick);
     };
     const wake = () => { if (!frame && visible) frame = requestAnimationFrame(tick); };

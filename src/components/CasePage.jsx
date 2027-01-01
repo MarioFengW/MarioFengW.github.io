@@ -110,20 +110,22 @@ function Chapter({ heading, scene, text, steps, table }) {
     </section>
   );
 }
+const SHAPES = ['right', 'curtain', 'deep', 'arch']; // where the willow hangs, from one project to the next
 const isChapter = (s) => s.scene || (s.table && !s.table.words);
 
 /** The page of one project (src/data/cases.js). */
 export default function CasePage({ slug }) {
   const item = cases[slug];
-  const nextSlug = caseOrder[(caseOrder.indexOf(slug) + 1) % caseOrder.length];
+  const place = caseOrder.indexOf(slug);
+  const nextSlug = caseOrder[(place + 1) % caseOrder.length];
   const next = cases[nextSlug];
   return (
     <>
       <a className="skip-link" href="#main" data-no-transition="">Skip to content</a>
       <Header subpage />
-      <main id="main" className={`pf pf-case is-${item.kind}`}>
+      <main id="main" className={`pf pf-case is-${item.tone}`}>
         <Leaves />
-        <Cover title={item.title} line={item.line}>
+        <Cover title={item.title} line={item.line} shape={SHAPES[place % SHAPES.length]} seed={11 + place * 17}>
           <p><a href="/#projects" data-no-transition="">All work</a></p>
         </Cover>
         <dl className="pf-facts">
@@ -147,7 +149,7 @@ export default function CasePage({ slug }) {
         <p className="pf-out">
           {item.links.map(([label, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">{label}</a>)}
         </p>
-        <a className={`pf-nextcase is-${next.kind}`} href={`/work/${nextSlug}/`} data-no-transition="">
+        <a className={`pf-nextcase is-${next.tone}`} href={`/work/${nextSlug}/`} data-no-transition="">
           <span>Next</span>
           <strong>{next.title}</strong>
         </a>

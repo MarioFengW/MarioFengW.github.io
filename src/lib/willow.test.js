@@ -4,6 +4,7 @@ import {
   LOOP_S,
   WILLOW_GLYPHS,
   WILLOW_PALETTES,
+  createCrownScene,
   createRandom,
   createWillowPlayer,
   createWillowScene,
@@ -11,6 +12,7 @@ import {
   gust,
   renderWillow,
   willowSwatches,
+  createMeadowScene,
 } from './willow';
 
 const COLS = 160;
@@ -82,5 +84,33 @@ describe('willow', () => {
       expect(s.a).toBeGreaterThan(0);
       expect(s.a).toBeLessThanOrEqual(1);
     }
+  });
+
+  const cellsOf = (made) => {
+    const glyphs = new Uint8Array(made.cols * made.rows);
+    renderWillow(made, 2, glyphs, new Uint8Array(glyphs.length));
+    return (x0, x1, y0, y1) => { let n = 0; glyphs.forEach((g, i) => { const x = i % made.cols; const y = Math.floor(i / made.cols); if (g && x >= x0 && x < x1 && y >= y0 && y < y1) n++; }); return n; };
+  };
+
+  it('brings each crown in from its side, with no straight cut above or below', () => {
+    const [left, right, arch] = ['left', 'right', 'arch'].map((shape) => cellsOf(createCrownScene(320, 44, 1.83, { shape })));
+    expect(left(0, 100, 0, 44)).toBeGreaterThan(600);
+    expect(left(175, 320, 0, 44)).toBe(0);
+    expect(right(220, 320, 0, 44)).toBeGreaterThan(600);
+    expect(right(0, 145, 0, 44)).toBe(0);
+    expect(arch(125, 195, 0, 44)).toBe(0);
+    [left, right, arch].forEach((count) => {
+      expect(count(0, 320, 0, 1)).toBeLessThan(12);
+      expect(count(0, 320, 43, 44)).toBeLessThan(12);
+    });
+  });
+
+  it('stands on the lawn of the end, with room for the knight on its left', () => {
+    [[320, 60], [80, 34]].forEach(([cols, rows]) => {
+      const made = createMeadowScene(cols, rows, 1.83);
+      expect(cellsOf(made)(0, cols, 0, Math.floor(made.base.y))).toBeGreaterThan(cols * 2);
+      expect(made.base.x / cols).toBeGreaterThan(0.5);
+      expect(made.trunk.length).toBeGreaterThan(8);
+    });
   });
 });

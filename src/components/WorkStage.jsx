@@ -57,17 +57,17 @@ export default function WorkStage() {
     <section id="projects" className="pf-section" aria-labelledby="h-work">
       <header className="ws-head">
         <h2 id="h-work"><Windblown>Selected work</Windblown></h2>
-        <p className="ws-key"><span className="is-research">research</span> <span className="is-software">software</span></p>
       </header>
       <div className="ws">
-        <div className={`ws-stage is-${item.kind}`} aria-hidden="true">
+        <div className={`ws-stage is-${item.tone}`} aria-hidden="true">
           <BlocksCanvas name={item.scene} step={now.step} />
           <p className="ws-number" key={now.at} data-way={now.way}><strong>{item.number}</strong><span>{item.unit}</span></p>
         </div>
         <ol ref={listRef}>
-          {work.map(({ title, line, to, kind, number, unit }, i) => (
-            <li key={title} className={`is-${kind}`} data-now={i === now.at}>
+          {work.map(({ title, line, to, kind, tone, number, unit }, i) => (
+            <li key={title} className={`is-${tone}`} data-now={i === now.at}>
               <a href={to} data-no-transition="">
+                <span className="ws-kind">{kind}</span>
                 <span className="ws-title">{title}</span>
                 <span className="ws-line">{line}</span>
                 <span className="sr-only">{number} {unit}</span>

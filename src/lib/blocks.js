@@ -125,7 +125,7 @@ const car = {
 /* ---------------------------------------------------------------- views --- */
 const VIEW_SIZES = [32, 27, 7, 3];
 const VIEW_NAMES = ['Volume', 'Time', 'Flags', 'Topology'];
-const VIEW_COLOURS = ['blue', 'amber', 'olive', 'cream'];
+const VIEW_COLOURS = ['blue', 'amber', 'green', 'cream'];
 const viewOrder = shuffle(69, 7);
 const views = {
   label: 'The 69 features of the traffic as squares: together for a single model, or split into four groups of 32, 27, 7 and 3.',
@@ -316,7 +316,7 @@ const pipeline = {
       const split = clamp((x - xs[2] - 0.05) / 0.18);
       blocks.push([x * W, H / 2 + (ends[i % 2] - H / 2) * split * split * (3 - 2 * split), unit * 0.62, 'ink', Math.min(1, k * 9, (1 - k) * 9), 1]);
     }
-    return { blocks, labels: ['test', 'pack', 'scan'].map((name, i) => [xs[i] * W, H / 2 + unit * 3.6, name, 'center']).concat([[xs[3] * W, ends[0] + unit * 3.4, 'development', 'center'], [xs[3] * W, ends[1] + unit * 3.4, 'production', 'center']]) };
+    return { blocks, labels: ['test', 'pack', 'scan'].map((name, i) => [xs[i] * W, H / 2 + unit * 3.6, name, 'center']).concat(['development', 'production'].map((name, i) => [W < 420 ? W : xs[3] * W, ends[i] + unit * 3.4, name, W < 420 ? 'right' : 'center'])) };
   },
 };
 const letters = {

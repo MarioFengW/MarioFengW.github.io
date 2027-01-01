@@ -8,6 +8,7 @@ import PageNebula from '../components/PageNebula';
 import CommandPalette from '../components/CommandPalette';
 import Path from '../components/Path';
 import Ideas from '../components/Ideas';
+import { Meadow } from '../components/WillowField';
 import Leaves from '../components/Leaves';
 import Opening, { Windblown } from '../components/Opening';
 import { notes } from '../lib/notes';
@@ -42,18 +43,18 @@ export default function HomePage() {
           <WorkStage />
 
           <section id="experience" className="pf-section" aria-labelledby="h-exp">
-            <Opening id="h-exp" title="Experience" line="One square is one month. The latest comes first." />
+            <Opening shape="left" id="h-exp" title="Experience" line="One square is one month. The latest comes first." />
             <Path />
             <ul className="pf-certs" aria-label="Certificates">{certificates.map(([name, from]) => <li key={name}><strong>{name}</strong>{from}</li>)}</ul>
           </section>
 
           <section id="notes" className="pf-section" aria-labelledby="h-notes">
-            <Opening id="h-notes" title="Notes" line={`${notes.length} ideas from machine learning, each with a figure that you can move.`} />
+            <Opening shape="arch" id="h-notes" title="Notes" line={`${notes.length} ideas from machine learning, each with a figure that you can move.`} />
             <Ideas />
           </section>
 
           <section id="contact" className="pf-section pf-contact" aria-labelledby="h-contact">
-            <Opening id="h-contact" title="Contact" line={`${profile.status}.`} />
+            <Opening shape="right" id="h-contact" title="Contact" line={`${profile.status}.`} />
             <a className="pf-mail" href={`mailto:${profile.email}`}><Windblown>{profile.email}</Windblown></a>
             <div className="ct">
               <p className="pf-lead">{profile.intro}</p>
@@ -65,6 +66,7 @@ export default function HomePage() {
               </ul>
             </div>
           </section>
+          <Meadow />
         </div>
       </main>
       <CommandPalette />

@@ -14,7 +14,7 @@ describe('notes', () => {
           const { blocks, labels } = note.at(state, t, W, H);
           expect(blocks.length).toBe(note.at(startOf(note), 0, W, H).blocks.length);
           blocks.filter((b) => b[4] > 0.02 && b[2] > 0.05).forEach(([x, y, s, colour]) => {
-            expect(['blue', 'amber', 'olive', 'cream', 'faint', 'ink']).toContain(colour);
+            expect(['blue', 'sky', 'frost', 'mist', 'amber', 'olive', 'green', 'cream', 'faint', 'ink']).toContain(colour);
             expect(x - s / 2).toBeGreaterThanOrEqual(-1);
             expect(x + s / 2).toBeLessThanOrEqual(W + 1);
             expect(y - s / 2).toBeGreaterThanOrEqual(-1);
@@ -78,5 +78,19 @@ describe('branches of the covers', () => {
     const count = (x0, x1, y0, y1) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) n += glyphs[y * 180 + x] > 0; return n; };
     expect(count(0, 180, 0, 10)).toBeGreaterThan(count(0, 180, 26, 36));
     expect(count(0, 60, 0, 36)).toBe(0);
+  });
+
+  it('hang in another place for each shape', () => {
+    const halves = (shape) => {
+      const glyphs = new Uint8Array(180 * 36);
+      renderWillow(createBandScene(180, 36, 1.9, { shape }), 1, glyphs, new Uint8Array(180 * 36));
+      const out = [0, 0, 0];
+      glyphs.forEach((g, i) => { if (g) out[Math.floor((i % 180) / 60)]++; });
+      return out;
+    };
+    const [left, arch, curtain] = ['left', 'arch', 'curtain'].map(halves);
+    expect(left[0]).toBeGreaterThan(left[2] * 5);
+    expect(Math.min(arch[0], arch[2])).toBeGreaterThan(arch[1] * 3);
+    expect(Math.min(...curtain)).toBeGreaterThan(50);
   });
 });

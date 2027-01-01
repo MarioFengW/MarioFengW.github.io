@@ -4,6 +4,7 @@
 // from a pre-baked sprite atlas. Pure functions only (no DOM), unit-tested with Vitest.
 import { clamp } from './ascii';
 import { lattice, nebulaSample, sculpt } from './nebula';
+import { DRAWING, rgb } from './palette';
 
 // Glyph alphabet baked into the sprite atlas columns (index 0 = empty).
 export const ATLAS_GLYPHS = " .,:;~-=/\\|_+#%@^*'";
@@ -49,27 +50,17 @@ export function bayerThreshold(x, y) {
   return (BAYER4[((y & 3) << 2) | (x & 3)] + 0.5) / 16 - 0.5;
 }
 
-export const PALETTES = {
-  dark: {
-    light: false,
-    // The sky of the desktop wallpaper: its grey, blue and cream, without the green.
-    dust: [130, 129, 125],
-    accent: [128, 148, 174],
-    moss: [128, 148, 174],
-    rose: [174, 172, 166],
-    signal: [191, 158, 107],
-    core: [217, 195, 165],
-  },
-  light: {
-    light: true,
-    dust: [104, 103, 100],
-    accent: [70, 92, 122],
-    moss: [70, 92, 122],
-    rose: [104, 103, 100],
-    signal: [122, 90, 36],
-    core: [110, 86, 54],
-  },
-};
+// The sky of the desktop wallpaper: cool mist and clouds, and cold white stars.
+const skyColours = (p, light) => ({
+  light,
+  dust: rgb(p.haze),
+  accent: rgb(p.shade),
+  moss: rgb(p.haze),
+  rose: rgb(p.frost),
+  signal: rgb(p.amber),
+  core: rgb(p.core),
+});
+export const PALETTES = { dark: skyColours(DRAWING.dark, false), light: skyColours(DRAWING.light, true) };
 
 export function mixRgb(a, b, k) {
   const t = clamp(k, 0, 1);

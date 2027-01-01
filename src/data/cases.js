@@ -10,7 +10,7 @@ const copySpeed = results.layout.steps.map((steps, i) => ({ steps, ratio: median
 
 export const cases = {
   'who-leads': {
-    title: 'Who Leads?', kind: 'research',
+    title: 'Who Leads?', kind: 'research', tone: 'blue',
     line: 'Two robots that never met carry a bar together, with no messages and nobody in charge.',
     description: 'Two simulated robots that never met carry a bar together in 83% of trips with one obstacle, with no messages and no chosen leader.',
     facts: [['When', 'August to December 2026'], ['Team', 'Four people, National Taiwan University'], ['My part', 'The handover study'], ['Tools', 'Python, MuJoCo, PPO, imitation learning']],
@@ -36,7 +36,7 @@ export const cases = {
     links: [['Code and data', 'https://github.com/MarioFengW/who-leads']],
   },
   'copy-or-keep': {
-    title: 'Copy or Keep?', kind: 'research',
+    title: 'Copy or Keep?', kind: 'research', tone: 'mist',
     line: 'A language model drops old tokens to save memory. Is it worth tidying what is left?',
     description: 'After a language model drops old tokens, copying the rest together pays for itself within eight steps. Measured on 36 traces with an RTX 4090.',
     facts: [['When', 'August to December 2026'], ['Team', 'Team paper, National Taiwan University'], ['My part', 'Benchmarks, hardware analysis and the paper'], ['Tools', 'Python, CUDA, FlashInfer, PyTorch']],
@@ -57,7 +57,7 @@ export const cases = {
     links: [['Paper and code', 'https://github.com/squarejellyfish/pp-final']],
   },
   'next-checkup': {
-    title: 'The Next Checkup', kind: 'research',
+    title: 'The Next Checkup', kind: 'research', tone: 'frost',
     line: 'After a clear liver scan, who should repeat it, and when?',
     description: 'A model that estimates the risk of a first detection of fatty liver at the next health checkup. It finds 72% of them by flagging 34% of the checkups.',
     facts: [['When', 'September to December 2026'], ['Team', 'Five people, National Taiwan University'], ['My part', 'The experiments'], ['Tools', 'Python, PyTorch, TabM, MambaTab, LightGBM']],
@@ -81,7 +81,7 @@ export const cases = {
     links: [],
   },
   autosdv: {
-    title: 'AutoSDV', kind: 'research',
+    title: 'AutoSDV', kind: 'research', tone: 'olive',
     line: 'A small real car parks, turns around, waits and sprints, all in one run.',
     description: 'A small self-driving car drove 100 m on its own in 111 seconds, with four manoeuvres and no restart.',
     facts: [['When', 'August to December 2026'], ['Team', 'Four people, National Taiwan University'], ['My part', 'Team lead; the map and the lanes'], ['Tools', 'ROS 2, Autoware, C++, LiDAR, Python']],
@@ -100,7 +100,7 @@ export const cases = {
     links: [['Code', 'https://github.com/MarioFengW/AutoSDV']],
   },
   multiview: {
-    title: 'MultiView', kind: 'research',
+    title: 'MultiView', kind: 'research', tone: 'blue',
     line: 'Four small models find attacks on connected devices better than one that sees everything.',
     description: 'Four small models combined reach 82.56% macro F1 against 80.79% for a single one, ahead in all 20 random splits.',
     facts: [['When', 'Since January 2026'], ['Team', 'Research group, Tecnológico de Monterrey'], ['Status', 'Paper submitted to a journal'], ['Tools', 'Python, Scikit-learn, Random Forest, SMOTE']],
@@ -117,7 +117,7 @@ export const cases = {
     links: [['Research program', 'https://nextgenscientist.mx/']],
   },
   forgetask: {
-    title: 'ForgeTask', kind: 'software',
+    title: 'ForgeTask', kind: 'software', tone: 'amber',
     line: 'Project management with an AI assistant, running on Oracle Cloud.',
     description: 'A project management platform with an AI assistant on Oracle Cloud. The team used 35% fewer hours than estimated over four sprints.',
     facts: [['When', 'February to June 2026'], ['Where', 'Tecnológico de Monterrey'], ['My part', 'Deployment, browser tests and reports'], ['Tools', 'Next.js, Spring Boot, Oracle ADB, OKE, Docker, Selenium']],
@@ -134,7 +134,7 @@ export const cases = {
     links: [['Code', 'https://github.com/JRV-XVI/oci-chatbot']],
   },
   hack2dawn: {
-    title: 'Hack2Dawn', kind: 'software',
+    title: 'Hack2Dawn', kind: 'software', tone: 'green',
     line: 'The website of a capture-the-flag security competition.',
     description: 'UX and frontend for the website of Hack2Dawn, a capture-the-flag security competition with 70 participants.',
     facts: [['When', 'February to May 2026'], ['For', 'PawnGuard, where I was on the board'], ['My part', 'UX design and frontend, with others'], ['Tools', 'Next.js, React, Tailwind CSS, TypeScript']],
@@ -148,7 +148,7 @@ export const cases = {
     links: [['Visit the site', 'https://hack.pawnguard.org']],
   },
   'in-and-out': {
-    title: 'In & Out', kind: 'software',
+    title: 'In & Out', kind: 'software', tone: 'cream',
     line: 'Food donations, from the donor to the food bank.',
     description: 'A mobile app for Banco de Alimentos Jalisco that follows each food donation live, from the donor to the food bank.',
     facts: [['When', 'August to December 2025'], ['For', 'Banco de Alimentos Jalisco'], ['My part', 'Architecture, sessions, views by role, CSV export and notifications'], ['Tools', 'React Native, Expo, TypeScript, Supabase']],
@@ -163,7 +163,7 @@ export const cases = {
     links: [['Code', 'https://github.com/JRV-XVI/in-and-out']],
   },
   'connect-the-schools': {
-    title: 'Connect the Schools', kind: 'software',
+    title: 'Connect the Schools', kind: 'software', tone: 'sky',
     line: 'Matches what a school needs with someone who can give it.',
     description: 'A web platform for Mexicanos Primero Jalisco that connects more than 3,000 schools with people who can help.',
     facts: [['When', 'February to June 2025'], ['For', 'Mexicanos Primero Jalisco'], ['My part', 'Database, APIs, matching, approvals and notifications'], ['Tools', 'React, Node.js, PostgreSQL, Knex']],

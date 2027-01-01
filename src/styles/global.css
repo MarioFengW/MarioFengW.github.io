@@ -24,24 +24,28 @@
   --ink-faint: #8f8e89;
   --line: #252523;
   --line-strong: #393937;
-  /* Four colours of the desktop wallpaper, the same ones as its Caelestia scheme:
-     blue (links, research), cream (emphasis), olive (success), amber (software). */
+  /* Eight colours of the desktop wallpaper, the same ones as its Caelestia scheme and
+     src/lib/palette.js: blue (links), cream (emphasis), green (success) and amber lead. */
   --accent: #8094ae;
-  --signal: #d9c3a5;
-  --ok: #a0a274;
-  --ok-ring: rgba(160, 162, 116, .15);
-  --glow: #bf9e6b;
+  --signal: #e6cfae;
+  --ok: #a9cc93;
+  --ok-ring: rgba(169, 204, 147, .15);
+  --glow: #dcae66;
+  --sky: #a3b6d0;
+  --frost: #d5dff0;
+  --mist: #929ba9;
+  --olive: #a3a86f;
   /* Surfaces that float over animated ASCII */
   --nav-bg: rgba(0, 0, 0, .86);
   --panel-bg: rgba(0, 0, 0, .72);
   --flash: rgba(214, 211, 204, .08);
   /* ASCII fields */
   --field: rgba(128, 148, 174, .42);
-  --neb-dust: rgba(174, 172, 166, .5);
-  --neb-blue: rgba(128, 148, 174, .82);
-  --neb-rose: rgba(217, 195, 165, .7);
-  --neb-core: #d9c3a5;
-  --neb-glow: rgba(217, 195, 165, .3);
+  --neb-dust: rgba(128, 152, 198, .5);
+  --neb-blue: rgba(143, 169, 211, .82);
+  --neb-rose: rgba(196, 206, 232, .7);
+  --neb-core: #e2e9ff;
+  --neb-glow: rgba(226, 233, 255, .3);
 
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --display: 'Pixelta', var(--mono);
@@ -79,18 +83,22 @@
   --line: #dcd8cd;
   --line-strong: #b5b0a3;
   --accent: #465c7a;
-  --signal: #6e5636;
-  --ok: #585b2c;
-  --ok-ring: rgba(88, 91, 44, .15);
-  --glow: #7a5a24;
+  --signal: #6c5230;
+  --ok: #35682d;
+  --ok-ring: rgba(53, 104, 45, .15);
+  --glow: #80540f;
+  --sky: #2f6694;
+  --frost: #37507f;
+  --mist: #5b6472;
+  --olive: #575c22;
   --nav-bg: rgba(244, 242, 236, .88);
   --panel-bg: rgba(244, 242, 236, .82);
   --flash: rgba(21, 23, 26, .06);
   --field: rgba(70, 92, 122, .38);
-  --neb-dust: rgba(110, 104, 90, .4);
-  --neb-blue: rgba(70, 92, 122, .62);
-  --neb-rose: rgba(122, 90, 36, .6);
-  --neb-core: #6e5636;
+  --neb-dust: rgba(70, 92, 122, .4);
+  --neb-blue: rgba(63, 95, 146, .62);
+  --neb-rose: rgba(58, 106, 146, .6);
+  --neb-core: #46536e;
   --neb-glow: transparent;
 }
 
@@ -182,8 +190,10 @@ ul, ol { list-style: none; }
   /* clip, not hidden: hidden would make the hero a scroll container, and the
      scroll-driven exit (view() timeline) would track the hero instead of the page. */
   overflow: clip;
-  border-bottom: 1px solid var(--line);
 }
+/* The lawn sinks into the page: no clouds under it, and no edge where the projects begin. */
+.hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 70%, var(--bg) 79%); pointer-events: none; }
+.hero > .willow-field { -webkit-mask-image: linear-gradient(#000 80%, transparent 99%); mask-image: linear-gradient(#000 80%, transparent 99%); }
 .ascii-field { position: absolute; inset: 0; overflow: hidden; }
 .ascii-field-pre {
   position: absolute; inset: 0; margin: 0;
@@ -196,7 +206,8 @@ ul, ol { list-style: none; }
 .ascii-field-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 /* The willow stands on the right and scrolls with the hero, over the page nebula.
    On phones it gets its own band above the name (see the end of this file). */
-.willow-field { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* Cells of the proportions of the wallpaper's (7 x 13), fine enough for its locks to read. */
+.willow-field { --cell-font: 10px; --cell-line: 11px; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .hero-content {
   position: relative; z-index: 1;
   width: 100%; max-width: var(--max); margin: 0 auto;
@@ -931,7 +942,8 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 .hero-content > .hero-proof { max-width: 62ch; }
 @media (max-width: 860px) {
   .hero { flex-direction: column; align-items: stretch; }
-  .willow-field { position: relative; inset: auto; flex: 0 0 clamp(148px, 22svh, 220px); --cell-font: 8px; --cell-line: 10px; }
+  .hero::before { background: linear-gradient(transparent 55%, var(--bg) 98%); }
+  .willow-field { position: relative; inset: auto; flex: 0 0 clamp(168px, 27svh, 260px); --cell-font: 8px; --cell-line: 10px; }
   .hero-content { flex: none; padding: 16px var(--gutter) 28px; }
   .hero-role { margin-top: 16px; }
   .hero-actions { margin-top: 22px; }
@@ -1151,20 +1163,25 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 }
 
 /* ------------------------------------------------------- portfolio ----- */
-/* Everything after the opening screen: type, space and two colours. */
+/* Everything after the opening screen: type, space and the eight colours of the willow. */
 .pf {
-  --research: var(--accent); --software: var(--glow);
   position: relative; z-index: 1; overflow-x: clip; background: var(--bg);
 }
-:is(.pf, .pf *).is-research { --tone: var(--research); }
-:is(.pf, .pf *).is-software { --tone: var(--software); }
+/* Every project and every stop of the path has its own colour of the palette. */
+:is(.pf, .pf *).is-blue { --tone: var(--accent); --c: var(--accent); }
+:is(.pf, .pf *).is-sky { --tone: var(--sky); --c: var(--sky); }
+:is(.pf, .pf *).is-frost { --tone: var(--frost); --c: var(--frost); }
+:is(.pf, .pf *).is-mist { --tone: var(--mist); --c: var(--mist); }
+:is(.pf, .pf *).is-amber { --tone: var(--glow); --c: var(--glow); }
+:is(.pf, .pf *).is-olive { --tone: var(--olive); --c: var(--olive); }
+:is(.pf, .pf *).is-green { --tone: var(--ok); --c: var(--ok); }
+:is(.pf, .pf *).is-cream { --tone: var(--signal); --c: var(--signal); }
 .pf h2 { font: 400 clamp(1.9rem, 3.4vw, 2.7rem)/1 var(--display); text-wrap: balance; }
 .pf-section { max-width: var(--max); margin: 0 auto; padding: clamp(72px, 11vw, 150px) var(--gutter) 0; }
 
 /* The projects beside a figure that stays (components/WorkStage.jsx). */
 .ws-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 32px; }
-.ws-key { display: flex; gap: 24px; font-size: var(--fs-sm); }
-.ws-key span { color: var(--tone); }
+.ws-kind { color: var(--tone); font-size: var(--fs-sm); }
 .ws { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 72px; }
 .ws > ol { grid-column: 1; grid-row: 1; padding-block: calc(14vh / var(--zoom)) calc(22vh / var(--zoom)); }
 .ws-stage { grid-column: 2; grid-row: 1; position: sticky; top: var(--nav-h); display: grid; align-content: center; gap: 28px; height: calc(100vh / var(--zoom) - var(--nav-h)); align-self: start; }
@@ -1201,11 +1218,14 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 @keyframes wb-land { from { opacity: 0; transform: translate(6em, -3.4em) rotate(200deg); } 30% { opacity: 1; } 75% { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -50%); } }
 
 /* The start of a section: title on the left and, on the right, willow that comes out of the dark. */
-.op { position: relative; display: grid; align-content: end; gap: 22px; min-height: var(--branch); }
+.op { --branch: clamp(270px, 38vw, 590px); position: relative; display: grid; align-content: center; gap: 22px; min-height: var(--branch); }
 .op > :is(h1, h2) { position: relative; font-size: clamp(3.8rem, 10vw, 8.6rem); line-height: .84; }
 .op h1 { font-family: var(--display); font-weight: 400; }
 .op > .pf-lead { position: relative; max-width: 46ch; }
-.op > .wind-top { position: absolute; top: 0; left: 50%; width: calc(100vw / var(--zoom)); height: var(--branch); transform: translateX(-50%); -webkit-mask-image: linear-gradient(transparent 2%, #000 34%); mask-image: linear-gradient(transparent 2%, #000 34%); }
+.op > .wind-top { position: absolute; top: 0; left: 50%; width: calc(100vw / var(--zoom)); height: var(--hang, var(--branch)); transform: translateX(-50%); }
+/* The title goes where the willow is not. */
+.op.is-left { justify-items: end; text-align: right; }
+.op.is-arch { justify-items: center; text-align: center; }
 .nt-open { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
 
 .pf-split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 32px 64px; }
@@ -1236,9 +1256,8 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 .pa-tip { position: absolute; left: var(--mid); top: calc(var(--p, 1) * 100%); width: 16px; height: 16px; margin: -8px 0 0 -7.5px; background: var(--ink); transform: rotate(45deg); }
 @media (prefers-reduced-motion: no-preference) { .pa-tip { animation: pa-turn 3s steps(8) infinite; } }
 @keyframes pa-turn { to { transform: rotate(405deg); } }
-.pa > li { --c: var(--accent); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr); align-items: center; }
+.pa > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr); align-items: center; }
 .pa > li + li { margin-top: clamp(40px, 5vw, 80px); }
-.pa .is-amber { --c: var(--glow); } .pa .is-olive { --c: var(--ok); } .pa .is-cream { --c: var(--signal); }
 .pa-months { grid-column: 2; grid-row: 1; align-self: start; justify-self: center; position: relative; display: grid; grid-template-columns: repeat(4, var(--side)); gap: 4px; padding: 10px; background: var(--bg); }
 .pa-months i { --on: clamp(0, (var(--lit, 2) - var(--i)) * 7, 1); aspect-ratio: 1; background: var(--c); opacity: calc(.16 + .84 * var(--on)); transform: scale(calc(.5 + .5 * var(--on))) rotate(calc((1 - var(--on)) * 90deg)); }
 .pa-months i.is-next { background: none; box-shadow: inset 0 0 0 1px var(--c); }
@@ -1301,7 +1320,12 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 .pf-links a, .pf-mail, .pf-cover a { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; transition: text-decoration-color var(--dur-ui) var(--ease); }
 .pf :is(.pf-links, .pf-cover) a:is(:hover, :focus-visible), .pf-mail:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* Tall enough to reach the line that marks the current section in the menu. */
-.pf-contact { min-height: calc(100vh / var(--zoom) - var(--nav-h)); padding-bottom: clamp(72px, 10vw, 130px); }
+.pf-contact { padding-bottom: clamp(40px, 5vw, 72px); }
+.meadow { position: relative; height: clamp(430px, 62vw, calc(108vh / var(--zoom))); }
+/* The crown rises into the empty side of the text above it. */
+@media (min-width: 861px) { .meadow { margin-top: calc(-15vh / var(--zoom)); pointer-events: none; } }
+.knight { position: absolute; inset: 0; width: 100%; height: 100%; font-family: var(--mono); }
+.meadow .willow-field { --cell-font: calc(5.7px / var(--zoom)); --cell-line: calc(6.3px / var(--zoom)); } /* the cells of the wallpaper, fine enough for the armour */
 .pf-mail { display: inline-block; margin-top: clamp(40px, 6vw, 84px); color: var(--accent); font: 400 clamp(2rem, 9.2vw, 9rem)/1 var(--display); }
 .ct { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 64px; margin-top: clamp(28px, 4vw, 48px); }
 .ct .pf-links { margin-top: 0; align-content: start; justify-content: end; }
@@ -1373,12 +1397,12 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 .nt-read dd { color: var(--signal); font: 400 1.7rem/1.15 var(--display); }
 
 /* Branches of the opening willow on the covers (components/WillowField.jsx). */
-.pf { --branch: clamp(220px, 27vw, 400px); }
-.wind-top > div { position: absolute; inset: 0 0 auto; height: var(--branch); }
+.pf { --branch: clamp(240px, 32vw, 500px); }
+.wind-top > div { position: absolute; inset: 0 0 auto; height: var(--hang, var(--branch)); }
 /* Leaves over the whole page: the layer stays on the screen while the page scrolls. They
    fade before they reach any text (components/Leaves.jsx). */
 .leaves { position: sticky; top: 0; z-index: 1; height: 0; pointer-events: none; }
-.leaves canvas { position: absolute; top: 0; left: 0; display: block; width: 100%; height: calc(100vh / var(--zoom)); font-family: var(--mono); }
+.leaves canvas { position: absolute; top: 0; left: 0; display: block; width: 100%; height: calc(100vh / var(--zoom)); font: 500 var(--cell-font)/var(--cell-line) var(--mono); }
 /* On the cover of a project the branches are ink on its colour. */
 .pf-cover { position: relative; overflow: hidden; }
 .pf-cover > .wind-top { position: absolute; inset: 0 0 auto; }
@@ -1398,8 +1422,11 @@ button, .btn, .exp-header, .composer-topic, .stage-tab { user-select: none; -web
 @media (max-width: 760px) {
   .nt-note { grid-template-columns: minmax(0, 1fr); }
   .nt-figure .bk-canvas { aspect-ratio: 80 / 62; }
-  .pf { --branch: 190px; }
+  .pf { --branch: 210px; }
+  .op { --hang: 235px; align-content: end; min-height: 395px; }
+  .meadow .willow-field { position: absolute; inset: 0; --cell-font: 6px; --cell-line: 6.6px; }
   .wind-top .willow-field { position: absolute; inset: 0; --cell-font: 9px; --cell-line: 11px; }
+  .leaves { --cell-font: 11px; --cell-line: 13px; }
   .ws { display: block; }
   .ws-stage { z-index: 2; height: auto; gap: 10px; padding: 12px 0 14px; background: var(--bg); border-bottom: 1px solid var(--line-strong); }
   .pf .ws-stage .bk-canvas { aspect-ratio: 80 / 50; }

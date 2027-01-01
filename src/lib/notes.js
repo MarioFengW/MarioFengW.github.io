@@ -182,7 +182,7 @@ const tree = {
 
 // --------------------------------------------------------------- mixtures
 const EM = range(10).reduce((out) => [...out, stepGmmLab(out[out.length - 1])], [initGmmLab()]);
-const THREE = ['blue', 'cream', 'olive'];
+const THREE = ['blue', 'cream', 'green'];
 const mixtures = {
   id: 'gmm-em', title: 'Mixtures', group: 1,
   text: 'The points come from three groups, but nobody says which. Expectation and maximisation takes turns: first it guesses how much each group owns each point, then it moves and reshapes the groups to fit that guess.',
@@ -283,7 +283,7 @@ const convolution = {
           const r = Math.floor(i / 12);
           const c = i % 12;
           const inside = r >= wr && r < wr + 3 && c >= wc && c < wc + 3;
-          return [...left(r, c), pitch * (PICTURE[r][c] ? 0.84 : inside ? 0.6 : 0.24), inside ? 'cream' : PICTURE[r][c] ? 'olive' : 'faint', 1];
+          return [...left(r, c), pitch * (PICTURE[r][c] ? 0.84 : inside ? 0.6 : 0.24), inside ? 'cream' : PICTURE[r][c] ? 'green' : 'faint', 1];
         }),
         ...out.map((v, i) => [...right(Math.floor(i / 10), i % 10), v ? pitch * (0.26 + 0.62 * (Math.abs(v) / top)) : pitch * 0.18, i === now ? 'cream' : v > 0 ? 'blue' : v < 0 ? 'amber' : 'faint', 1]),
       ],
@@ -310,7 +310,7 @@ const diffusion = {
     const size = Math.min(W * 0.46, H * 0.4);
     return {
       blocks: [
-        ...d.points.map((p, i) => [W / 2 + p.x * size, H * 0.44 - p.y * size * 0.95, u * 1.5, i % 2 ? 'blue' : 'olive', 1]),
+        ...d.points.map((p, i) => [W / 2 + p.x * size, H * 0.44 - p.y * size * 0.95, u * 1.5, i % 2 ? 'blue' : 'green', 1]),
         ...range(20, (i) => [W / 2 + (i - 9.5) * u * 1.8, H * 0.95, u * 1.2, i < Math.round(d.signal * 20) ? 'cream' : 'faint', 1]),
       ],
       labels: [],
@@ -340,7 +340,7 @@ const memories = {
     return {
       blocks: [
         ...range(31, (i) => [X(i / 30), y(1), u * 0.6, 'faint', 1]),
-        ...d.lstm.map((p) => [X(p.t / 30), y(p.value), u * 1, 'olive', 0.9]),
+        ...d.lstm.map((p) => [X(p.t / 30), y(p.value), u * 1, 'green', 0.9]),
         ...d.rnn.map((p) => [X(p.t / 30), y(p.value), u * 1.7, 'amber', 1]),
       ],
       labels: [],
@@ -464,7 +464,7 @@ const threshold = {
     const base = H * 0.9;
     return {
       blocks: [
-        ...SCORES.map(([s, k], i) => [X((STACK[i][0] + 0.5) / BINS), base - (STACK[i][1] + 0.5) * pitch, pitch * 0.82, k ? (s >= cut ? 'olive' : 'amber') : s >= cut ? 'blue' : 'faint', 1]),
+        ...SCORES.map(([s, k], i) => [X((STACK[i][0] + 0.5) / BINS), base - (STACK[i][1] + 0.5) * pitch, pitch * 0.82, k ? (s >= cut ? 'green' : 'amber') : s >= cut ? 'blue' : 'faint', 1]),
         ...range(18, (i) => [X(cut), base - (i / 17) * H * 0.84, unit(W) * 0.7, 'cream', 1]),
       ],
       labels: [],
@@ -527,9 +527,9 @@ const reward = {
       blocks: [
         ...range(SPOT.length, (i) => {
           if (SPOT[i] === '#') return [...put(i), pitch * 0.9, 'faint', 1];
-          if (i === GOAL) return [...put(i), pitch * 0.9, 'olive', 1];
+          if (i === GOAL) return [...put(i), pitch * 0.9, 'green', 1];
           if (i === PIT) return [...put(i), pitch * 0.9, 'amber', 1];
-          return [...put(i), pitch * (v[i] > 0 ? 0.16 + 0.6 * v[i] : 0.1), v[i] > 0 ? 'olive' : 'faint', v[i] > 0 ? 0.6 : 1];
+          return [...put(i), pitch * (v[i] > 0 ? 0.16 + 0.6 * v[i] : 0.1), v[i] > 0 ? 'green' : 'faint', v[i] > 0 ? 0.6 : 1];
         }),
         [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, pitch * 0.4, 'ink', 1, 1],
       ],
