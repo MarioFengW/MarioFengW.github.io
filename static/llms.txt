@@ -31,10 +31,10 @@
    - Mask R-CNN reaching 90% detection rate across 250+ annotated and augmented tomato images.
 
 ## Selected Engineering Projects
-- ForgeTask (Feb–Jun 2026): Spring Boot + Next.js + JWT + Oracle Autonomous DB vector RAG on OKE, blue-green OCI DevOps CI/CD & Selenium E2E; 71% sprint completion, 35% below hour estimates. https://github.com/JRV-XVI/oci-chatbot
+- ForgeTask (Feb–Jun 2026): Spring Boot + Next.js + JWT + Oracle Autonomous DB vector RAG on OKE, blue-green OCI DevOps CI/CD & Selenium E2E; 293 tasks completed, 17% below hour estimates. https://github.com/JRV-XVI/oci-chatbot
 - Hack2Dawn (Feb–May 2026): PawnGuard CTF website for 70 participants (Next.js, React, TypeScript, TailwindCSS). https://hack.pawnguard.org
 - In & Out (Aug–Dec 2025): Banco de Alimentos Jalisco mobile logistics (React Native, Expo, TypeScript, Supabase Realtime, 7-state lifecycle, automatic vehicle assignment). https://github.com/JRV-XVI/in-and-out
-- Connect the Schools (Feb–Jun 2025): Mexicanos Primero Jalisco platform for 3,000+ schools across 8+ categories (React, Node.js, PostgreSQL, Knex). https://github.com/JRV-XVI/connect-the-schools
+- Connect the Schools (Feb–Jun 2025): Mexicanos Primero Jalisco platform designed for up to 3,000 schools across 8+ categories (React, Node.js, PostgreSQL, Knex). https://github.com/JRV-XVI/connect-the-schools
 - AutoSDV (Aug–Dec 2026): small real autonomous car, ROS 2 & Autoware. 100 m on its own in 111 s with parking, U-turn, waiting for an obstacle and a sprint. Team lead of four. https://github.com/MarioFengW/AutoSDV
 - Route Planning & Emergency Voronoi: KD-Tree, BFS/DFS/UCS/IDDFS/A* on OpenStreetMap + Voronoi hospital routing. https://github.com/MarioFengW/route-planning
 - Data Structures & Algorithms (C++17): 20 consolidated repos + SFML visualizer. https://github.com/MarioFengW/data-structures-algorithms

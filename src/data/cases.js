@@ -119,13 +119,13 @@ export const cases = {
   forgetask: {
     title: 'ForgeTask', kind: 'software', tone: 'amber',
     line: 'Project management with an AI assistant, running on Oracle Cloud.',
-    description: 'A project management platform with an AI assistant on Oracle Cloud. The team used 35% fewer hours than estimated over four sprints.',
+    description: 'A project management platform with an AI assistant on Oracle Cloud. The team completed 293 tasks with 17% fewer hours than estimated.',
     facts: [['When', 'February to June 2026'], ['Where', 'Tecnológico de Monterrey'], ['My part', 'Deployment, browser tests and reports'], ['Tools', 'Next.js, Spring Boot, Oracle ADB, OKE, Docker, Selenium']],
     intro: ['What it does', ['A team plans its sprints and moves its tasks on the web or through Telegram. When someone moves a task, everyone sees it at once.']],
     figure: { scene: 'release', heading: 'How a version goes out' },
-    big: { heading: 'Four sprints', label: 'Measurement', choices: [
-      ['Hours', '35%', 'Fewer hours than estimated.'],
-      ['Finished', '71%', 'Of the planned sprint work was completed.'],
+    big: { heading: 'The whole project', label: 'Measurement', choices: [
+      ['Hours', '17%', 'Fewer hours than estimated.'],
+      ['Finished', '293', 'Tasks completed by the team of five, all that it planned.'],
     ] },
     sections: [
       { heading: 'The report of a sprint', scene: 'sprints', text: ['When a sprint ends, the assistant writes its report.'] },
@@ -165,12 +165,12 @@ export const cases = {
   'connect-the-schools': {
     title: 'Connect the Schools', kind: 'software', tone: 'sky',
     line: 'Matches what a school needs with someone who can give it.',
-    description: 'A web platform for Mexicanos Primero Jalisco that connects more than 3,000 schools with people who can help.',
+    description: 'A web platform for Mexicanos Primero Jalisco designed to connect up to 3,000 schools with people who can help.',
     facts: [['When', 'February to June 2025'], ['For', 'Mexicanos Primero Jalisco'], ['My part', 'Database, APIs, matching, approvals and notifications'], ['Tools', 'React, Node.js, PostgreSQL, Knex']],
     intro: ['What it does', ['A school says what it needs and a partner says what they offer. The platform compares both, proposes the closest matches and follows the project until it ends.']],
     figure: { scene: 'match', heading: 'From a need to a project' },
     big: { heading: 'Who it is for', label: 'Measurement', choices: [
-      ['Schools', '3,000+', 'Schools the platform was built to connect.'],
+      ['Schools', '3,000', 'Schools at most: the size it was designed for.'],
       ['Kinds of help', '8+', 'Categories of educational support.'],
     ] },
     sections: [
