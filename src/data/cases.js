@@ -152,7 +152,7 @@ export const cases = {
     line: 'Food donations, from the donor to the food bank.',
     description: 'A mobile app for Banco de Alimentos Jalisco that follows each food donation live, from the donor to the food bank.',
     facts: [['When', 'August to December 2025'], ['For', 'Banco de Alimentos Jalisco'], ['My part', 'Architecture, sessions, views by role, CSV export and notifications'], ['Tools', 'React Native, Expo, TypeScript, Supabase']],
-    intro: ['What it does', ['The food bank kept track of its donations by hand. The app replaces that with one place for donors, drivers and staff, and each of them sees only what they need.', 'A donor writes down what they give, with its weight, the address and a photo. From then on they can follow it.']],
+    intro: ['What it does', ['The food bank kept track of its donations by hand. The app was designed to replace that with one place for donors, drivers and staff, and each of them sees only what they need.', 'A donor writes down what they give, with its weight, the address and a photo. From then on they can follow it.']],
     figure: { scene: 'donation', heading: 'The way of a donation' },
     big: { heading: 'The states of a donation', choices: [['', '7', 'Everyone sees the change as it happens.']] },
     sections: [
